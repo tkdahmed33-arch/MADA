@@ -1,9 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  images: {
-    formats: ["image/avif", "image/webp"],
-  },
+  output: "export",
+  images: { unoptimized: true },
+  basePath: "/MADA",
+  assetPrefix: "/MADA/",
 };
 
 export default nextConfig;
