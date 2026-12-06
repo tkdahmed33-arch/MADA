@@ -1,0 +1,111 @@
+import { CompanyInfo, Department, Employee, SubscriptionInfo } from "./types";
+
+export const DEMO_COMPANY: CompanyInfo = {
+  name: "استوديو المعمار الرقمي",
+  company_code: "ATLR24",
+};
+
+export const DEMO_SUBSCRIPTION: SubscriptionInfo = {
+  is_active: true,
+  days_left: 24,
+};
+
+export const DEMO_DEPARTMENTS: Department[] = [
+  { id: "dep-1", name: "الهندسة والتطوير" },
+  { id: "dep-2", name: "تصميم المنتجات" },
+  { id: "dep-3", name: "الموارد البشرية" },
+  { id: "dep-4", name: "العمليات والمالية" },
+];
+
+export const DEMO_EMPLOYEES: Employee[] = [
+  {
+    id: "emp-1",
+    company_id: "demo-co",
+    department_id: "dep-3",
+    code: "ADM01",
+    full_name: "أحمد المنصور",
+    role: "admin",
+    manager_id: null,
+    is_self_service: true,
+    is_active: true,
+    permissions: {
+      manage_employees: true,
+      manage_approval_flows: true,
+      view_reports: true,
+      export_data: true,
+      edit_data: true,
+    },
+    weekly_off_days: [5, 6],
+  },
+  {
+    id: "emp-2",
+    company_id: "demo-co",
+    department_id: "dep-3",
+    code: "HR002",
+    full_name: "سارة الشافعي",
+    role: "hr",
+    manager_id: "emp-1",
+    is_self_service: true,
+    is_active: true,
+    permissions: {
+      manage_employees: true,
+      manage_approval_flows: true,
+      view_reports: true,
+      export_data: false,
+      edit_data: true,
+    },
+    weekly_off_days: [5, 6],
+  },
+  {
+    id: "emp-3",
+    company_id: "demo-co",
+    department_id: "dep-1",
+    code: "ENG10",
+    full_name: "كريم عبد الرحمن",
+    role: "employee",
+    manager_id: "emp-1",
+    is_self_service: true,
+    is_active: true,
+    permissions: {},
+    weekly_off_days: null,
+  },
+  {
+    id: "emp-4",
+    company_id: "demo-co",
+    department_id: "dep-2",
+    code: "DES04",
+    full_name: "نور الهدى طارق",
+    role: "employee",
+    manager_id: "emp-3",
+    is_self_service: true,
+    is_active: true,
+    permissions: {},
+    weekly_off_days: [5],
+  },
+  {
+    id: "emp-5",
+    company_id: "demo-co",
+    department_id: "dep-4",
+    code: "OPS07",
+    full_name: "عمر فاروق",
+    role: "employee",
+    manager_id: "emp-2",
+    is_self_service: false,
+    is_active: true,
+    permissions: {},
+    weekly_off_days: null,
+  },
+  {
+    id: "emp-6",
+    company_id: "demo-co",
+    department_id: "dep-1",
+    code: "ENG18",
+    full_name: "مريم يوسف",
+    role: "employee",
+    manager_id: "emp-3",
+    is_self_service: true,
+    is_active: false,
+    permissions: {},
+    weekly_off_days: null,
+  },
+];
