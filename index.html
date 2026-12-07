@@ -1,0 +1,2595 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>أتيليه الموارد البشرية | لوحة إدارة الفريق</title>
+  <meta name="description" content="منصة موارد بشرية حديثة لإدارة الموظفين، الصلاحيات، الهيكل الإداري، واستيراد بيانات Excel بدقة وسلاسة.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js"></script>
+  <script>
+    try {
+      var savedTheme = localStorage.getItem('hr_atelier_theme');
+      if (savedTheme === 'dark' || savedTheme === 'light') {
+        document.documentElement.setAttribute('data-theme', savedTheme);
+      }
+    } catch (e) {}
+  </script>
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS — PORCELAIN & TERRACOTTA (LIGHT) + NOCTURNE (DARK)
+       ========================================================================== */
+    :root {
+      --font-arabic: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+      --canvas: #f3f1ec;
+      --surface: #ffffff;
+      --surface-elevated: rgba(255, 255, 255, 0.84);
+      --surface-muted: #eae6de;
+      --ink: #121316;
+      --ink-2: #484a52;
+      --mut: #7a7c84;
+      --border: rgba(18, 19, 22, 0.09);
+      --border-strong: rgba(18, 19, 22, 0.18);
+      --accent: #b8512b;
+      --accent-hover: #9e4220;
+      --accent-soft: rgba(184, 81, 43, 0.1);
+      --jade: #146c53;
+      --jade-soft: rgba(20, 108, 83, 0.1);
+      --crimson: #b42318;
+      --crimson-soft: rgba(180, 35, 24, 0.09);
+      --amber: #b54708;
+      --amber-soft: rgba(181, 71, 8, 0.1);
+      --shadow-xs: 0 1px 2px rgba(18, 19, 22, 0.04);
+      --shadow-sm: 0 2px 6px rgba(18, 19, 22, 0.04), 0 10px 26px -10px rgba(18, 19, 22, 0.08);
+      --shadow-md: 0 18px 46px -14px rgba(18, 19, 22, 0.14), 0 2px 8px rgba(18, 19, 22, 0.04);
+      --shadow-lg: 0 32px 80px -20px rgba(18, 19, 22, 0.24), 0 4px 16px rgba(18, 19, 22, 0.06);
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --spring: cubic-bezier(0.32, 1.25, 0.5, 1);
+    }
+
+    html[data-theme="dark"] {
+      --canvas: #0c0d10;
+      --surface: #14161b;
+      --surface-elevated: rgba(20, 22, 27, 0.86);
+      --surface-muted: #1c1f26;
+      --ink: #f3f1ec;
+      --ink-2: #b5b3ad;
+      --mut: #7f8088;
+      --border: rgba(243, 241, 236, 0.09);
+      --border-strong: rgba(243, 241, 236, 0.18);
+      --accent: #de754e;
+      --accent-hover: #ea8965;
+      --accent-soft: rgba(222, 117, 78, 0.14);
+      --jade: #34b891;
+      --jade-soft: rgba(52, 184, 145, 0.13);
+      --crimson: #f06a60;
+      --crimson-soft: rgba(240, 106, 96, 0.13);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.13);
+      --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+      --shadow-sm: 0 4px 16px -4px rgba(0, 0, 0, 0.45);
+      --shadow-md: 0 20px 50px -12px rgba(0, 0, 0, 0.65);
+      --shadow-lg: 0 34px 90px -16px rgba(0, 0, 0, 0.8);
+    }
+
+    /* ==========================================================================
+       2. RESET, TYPOGRAPHY & ATMOSPHERE
+       ========================================================================== */
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body { min-height: 100%; }
+
+    body {
+      margin: 0;
+      background-color: var(--canvas);
+      color: var(--ink);
+      font-family: var(--font-arabic);
+      font-size: 14.5px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      transition: background-color 0.18s var(--ease), color 0.15s var(--ease);
+      overflow-x: hidden;
+    }
+
+    button { font: inherit; color: inherit; cursor: pointer; }
+    input, select { font: inherit; color: inherit; }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-feature-settings: "tnum" 1;
+    }
+
+    #silk-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .film-grain {
+      position: fixed;
+      inset: -50%;
+      width: 200%;
+      height: 200%;
+      pointer-events: none;
+      z-index: 90;
+      opacity: 0.028;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+    html[data-theme="dark"] .film-grain { opacity: 0.036; }
+
+    #custom-cursor {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      border: 1.5px solid var(--accent);
+      background: rgba(184, 81, 43, 0.06);
+      pointer-events: none;
+      z-index: 120;
+      opacity: 0;
+      transform: translate3d(-100px, -100px, 0) translate(-50%, -50%);
+      transition: width 0.18s var(--ease), height 0.18s var(--ease), opacity 0.18s var(--ease);
+    }
+    #custom-cursor.visible { opacity: 0.4; }
+    #custom-cursor.is-button { width: 32px; height: 32px; opacity: 0.72; }
+    #custom-cursor.is-card { width: 24px; height: 24px; opacity: 0.6; }
+    @media (pointer: coarse), (prefers-reduced-motion: reduce) {
+      #custom-cursor { display: none !important; }
+    }
+
+    #app {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      transition: transform 0.45s var(--ease), filter 0.45s var(--ease);
+      transform-origin: center center;
+    }
+    body.sheet-open #app {
+      transform: scale(0.986);
+      filter: saturate(0.92);
+    }
+
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; }
+
+    /* ==========================================================================
+       3. BUTTONS, INPUTS & SHARED SLIDING PILLS
+       ========================================================================== */
+    .btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 11px;
+      border: 1px solid transparent;
+      background: var(--ink);
+      color: var(--surface);
+      font-size: 13.5px;
+      font-weight: 600;
+      box-shadow: var(--shadow-sm);
+      transition: background-color 0.2s, color 0.2s, transform 0.18s var(--spring), border-color 0.2s;
+      text-decoration: none;
+      user-select: none;
+    }
+    .btn:hover { background: var(--accent); color: #ffffff; }
+    .btn:active { transform: scale(0.965); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn.lg { padding: 12px 22px; border-radius: 12px; }
+    .btn.sm { padding: 6px 12px; font-size: 12px; border-radius: 9px; gap: 6px; }
+    .btn.sec {
+      background: var(--surface);
+      color: var(--ink);
+      border-color: var(--border);
+      box-shadow: var(--shadow-xs);
+    }
+    .btn.sec:hover {
+      background: var(--surface-muted);
+      border-color: var(--border-strong);
+      color: var(--ink);
+    }
+    .btn.danger {
+      background: var(--crimson);
+      color: #ffffff;
+    }
+    .btn.danger:hover { filter: brightness(1.08); background: var(--crimson); }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      color: var(--ink-2);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      backdrop-filter: blur(10px);
+      transition: border-color 0.2s, color 0.2s, transform 0.2s var(--spring);
+    }
+    .icon-btn:hover { border-color: var(--border-strong); color: var(--ink); }
+    .icon-btn:active { transform: scale(0.92); }
+
+    .field-label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-2);
+    }
+    .input, .select {
+      width: 100%;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      padding: 10px 14px;
+      font-size: 14px;
+      color: var(--ink);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .input:hover, .select:hover { border-color: var(--border-strong); }
+    .input:focus, .select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+    .input:disabled, .select:disabled { opacity: 0.6; cursor: not-allowed; }
+    .select option { background: var(--surface); color: var(--ink); }
+
+    .pw-wrap { position: relative; }
+    .pw-wrap .input { padding-left: 40px; }
+    .pw-eye {
+      position: absolute;
+      top: 50%;
+      left: 10px;
+      transform: translateY(-50%);
+      border: 0;
+      background: transparent;
+      padding: 4px;
+      color: var(--mut);
+      display: grid;
+      place-items: center;
+    }
+    .pw-eye:hover { color: var(--ink); }
+
+    /* Shared Sliding Pill Segmented Control */
+    .seg {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(128, 128, 128, 0.08);
+    }
+    .seg.full { display: flex; width: 100%; }
+    .seg-pill {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      box-shadow: var(--shadow-xs);
+      transition: right 0.34s var(--ease), width 0.34s var(--ease);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .seg button {
+      position: relative;
+      z-index: 1;
+      border: 0;
+      background: transparent;
+      padding: 6px 14px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--mut);
+      white-space: nowrap;
+      transition: color 0.2s;
+    }
+    .seg.full button { flex: 1; }
+    .seg button:hover { color: var(--ink); }
+    .seg button.on { color: var(--ink); font-weight: 600; }
+
+    /* ==========================================================================
+       4. AUTH GATEWAY & EDITORIAL STAGE
+       ========================================================================== */
+    .auth-page {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .auth-header {
+      width: 100%;
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 20px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand-lockup { display: flex; align-items: center; gap: 12px; }
+    .brand-box {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--ink);
+      color: var(--surface);
+      display: grid;
+      place-items: center;
+      box-shadow: var(--shadow-xs);
+      flex-shrink: 0;
+    }
+    .brand-title { font-size: 14px; font-weight: 700; display: block; line-height: 1.25; }
+    .brand-sub { font-size: 11px; color: var(--mut); display: block; }
+
+    .auth-main {
+      width: 100%;
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 24px 20px;
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 40px;
+      align-items: center;
+    }
+    .auth-story { display: flex; flex-direction: column; gap: 26px; }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      align-self: flex-start;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      backdrop-filter: blur(12px);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-2);
+    }
+    .eyebrow-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--jade); }
+
+    .hero-h1 {
+      margin: 0;
+      font-size: 32px;
+      line-height: 1.24;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+    .split-wrap {
+      display: inline-block;
+      overflow: hidden;
+      vertical-align: bottom;
+      padding: 0.12em 0;
+    }
+    .split-word { display: inline-block; will-change: transform; }
+
+    .hero-desc {
+      margin: 0;
+      max-width: 560px;
+      font-size: 16px;
+      line-height: 1.7;
+      color: var(--ink-2);
+    }
+    .pillars-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    .pillar-card {
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      backdrop-filter: blur(12px);
+      padding: 16px;
+      transition: transform 0.28s var(--ease), border-color 0.25s;
+    }
+    .pillar-card:hover { transform: translateY(-2px); border-color: var(--border-strong); }
+    .pillar-ico {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      margin-bottom: 10px;
+    }
+    .pillar-card h3 { margin: 0; font-size: 14px; font-weight: 600; }
+    .pillar-card p { margin: 4px 0 0; font-size: 12px; color: var(--mut); line-height: 1.6; }
+
+    .auth-card {
+      border-radius: 22px;
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      backdrop-filter: blur(20px);
+      padding: 26px;
+      box-shadow: var(--shadow-lg);
+      animation: fadeUp 0.55s var(--ease) both;
+    }
+    .auth-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .auth-card-head h2 { margin: 0; font-size: 20px; font-weight: 700; }
+    .auth-card-head p { margin: 2px 0 0; font-size: 12px; color: var(--mut); }
+    .auth-card-ico {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      display: grid;
+      place-items: center;
+    }
+    .auth-form { display: flex; flex-direction: column; gap: 15px; margin-top: 18px; }
+    .demo-switch-wrap { margin-top: 20px; border-top: 1px solid var(--border); padding-top: 16px; }
+    .demo-switch-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-radius: 11px;
+      border: 1px dashed var(--border-strong);
+      background: var(--surface);
+      padding: 10px 14px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-2);
+      transition: border-color 0.2s, color 0.2s;
+    }
+    .demo-switch-btn:hover { border-color: var(--accent); color: var(--ink); }
+
+    /* Marquee */
+    .marquee-wrap {
+      overflow: hidden;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-elevated);
+      backdrop-filter: blur(10px);
+      padding: 10px 0;
+      margin-top: 24px;
+    }
+    .marquee-track {
+      display: flex;
+      width: max-content;
+      gap: 24px;
+      animation: marquee-scroll 34s linear infinite;
+    }
+    .marquee-wrap:hover .marquee-track { animation-play-state: paused; }
+    @keyframes marquee-scroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(50%); }
+    }
+    .marquee-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .marquee-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--accent); }
+
+    /* ==========================================================================
+       5. DASHBOARD SHELL & SIDEBAR
+       ========================================================================== */
+    .shell {
+      display: grid;
+      grid-template-columns: 1fr;
+      min-height: 100vh;
+    }
+    aside {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      padding: 18px 16px;
+    }
+    .aside-top { display: flex; flex-direction: column; gap: 14px; }
+    .aside-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+    .co-copy-btn {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(128, 128, 128, 0.06);
+      padding: 10px 14px;
+      text-align: right;
+      transition: border-color 0.2s, background-color 0.2s;
+    }
+    .co-copy-btn:hover { border-color: var(--border-strong); background: rgba(128, 128, 128, 0.11); }
+    .co-copy-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--mut);
+    }
+    .co-copy-val {
+      margin-top: 4px;
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      text-align: right;
+      direction: ltr;
+    }
+
+    nav {
+      position: relative;
+      display: flex;
+      flex-direction: row;
+      gap: 6px;
+    }
+    .nav-pill {
+      position: absolute;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      box-shadow: var(--shadow-xs);
+      pointer-events: none;
+      z-index: 0;
+      transition: top 0.35s var(--ease), right 0.35s var(--ease), width 0.35s var(--ease), height 0.35s var(--ease);
+    }
+    nav button {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      border: 0;
+      background: transparent;
+      border-radius: 11px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--mut);
+      transition: color 0.2s;
+    }
+    nav button:hover { color: var(--ink); }
+    nav button.on { color: var(--ink); font-weight: 600; }
+    nav button.on .nav-ico { color: var(--accent); }
+
+    .aside-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+    }
+    .user-meta { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    main.stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 24px 16px 48px;
+    }
+
+    /* Banners */
+    .banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-size: 13px;
+      margin-bottom: 18px;
+      border: 1px solid var(--border);
+    }
+    .banner.demo { background: var(--accent-soft); border-color: rgba(184, 81, 43, 0.25); color: var(--accent); font-weight: 500; }
+    .banner.bad { background: var(--crimson-soft); border-color: rgba(180, 35, 24, 0.3); color: var(--crimson); }
+    .banner.warn { background: var(--amber-soft); border-color: rgba(181, 71, 8, 0.3); color: var(--amber); }
+    .banner.ok { background: var(--jade-soft); border-color: rgba(20, 108, 83, 0.3); color: var(--jade); }
+
+    /* ==========================================================================
+       6. EMPLOYEES VIEW, TILT KPI CARDS, TABLE & MOBILE CARDS
+       ========================================================================== */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .view-enter { animation: fadeUp 0.28s var(--ease) both; }
+
+    .page-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .page-title-row { display: flex; align-items: center; gap: 10px; }
+    .page-title-row h1 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+    .count-pill {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+    }
+    .page-sub { margin: 4px 0 0; font-size: 13.5px; color: var(--mut); }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .tilt-card {
+      position: relative;
+      overflow: hidden;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      padding: 16px 18px;
+      box-shadow: var(--shadow-xs);
+      transition: transform 0.22s var(--ease), border-color 0.2s;
+      will-change: transform;
+      --mx: 50%;
+      --my: 50%;
+    }
+    .tilt-card:hover { border-color: var(--border-strong); }
+    .tilt-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(240px circle at var(--mx) var(--my), var(--accent-soft), transparent 72%);
+      opacity: 0;
+      transition: opacity 0.25s;
+      pointer-events: none;
+    }
+    .tilt-card:hover::before { opacity: 1; }
+    .kpi-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--mut);
+    }
+    .kpi-dot { width: 8px; height: 8px; border-radius: 999px; }
+    .kpi-val {
+      margin-top: 10px;
+      font-family: var(--font-mono);
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1.1;
+      color: var(--ink);
+    }
+    .kpi-sub { margin-top: 4px; font-size: 11.5px; color: var(--mut); }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .search-box { position: relative; flex: 1; min-width: 240px; }
+    .search-box .search-ico {
+      position: absolute;
+      top: 50%;
+      right: 13px;
+      transform: translateY(-50%);
+      color: var(--mut);
+      pointer-events: none;
+    }
+    .search-box .input { padding-right: 38px; padding-left: 34px; box-shadow: var(--shadow-xs); }
+    .kbd-hint {
+      position: absolute;
+      top: 50%;
+      left: 11px;
+      transform: translateY(-50%);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--mut);
+      border: 1px solid var(--border);
+      background: rgba(128, 128, 128, 0.08);
+      border-radius: 5px;
+      padding: 1px 6px;
+      pointer-events: none;
+    }
+
+    /* Mobile Cards */
+    .mobile-cards { display: flex; flex-direction: column; gap: 12px; }
+    .emp-mcard {
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      padding: 16px;
+      box-shadow: var(--shadow-xs);
+    }
+    .emp-mcard-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .emp-mcard-foot {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    /* Desktop Table */
+    .table-wrap {
+      display: none;
+      overflow: hidden;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      box-shadow: var(--shadow-xs);
+    }
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: right; white-space: nowrap; }
+    th, td { padding: 13px 10px; border-bottom: 1px solid var(--border); }
+    th {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--mut);
+      background: rgba(128, 128, 128, 0.045);
+    }
+    tbody tr { transition: background-color 0.16s; }
+    tbody tr:hover { background: rgba(128, 128, 128, 0.04); }
+    tbody tr:last-child td { border-bottom: 0; }
+
+    .code-tag {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 2px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: rgba(128, 128, 128, 0.06);
+      color: var(--ink-2);
+      direction: ltr;
+      display: inline-block;
+    }
+    .role-badge {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: rgba(128, 128, 128, 0.06);
+      padding: 2px 8px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-2);
+    }
+    .role-badge.admin { background: var(--accent-soft); border-color: rgba(184, 81, 43, 0.3); color: var(--accent); }
+    .role-badge.hr { background: var(--amber-soft); border-color: rgba(181, 71, 8, 0.3); color: var(--amber); }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 999px;
+      padding: 2px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--jade-soft);
+      color: var(--jade);
+    }
+    .status-pill.off { background: var(--crimson-soft); color: var(--crimson); }
+    .status-dot { width: 6px; height: 6px; border-radius: 999px; background: currentColor; }
+
+    .row-actions { display: flex; align-items: center; justify-content: flex-end; gap: 5px; }
+    .act-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      padding: 4px 8px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-2);
+      transition: border-color 0.2s, color 0.2s;
+    }
+    .act-btn:hover { border-color: var(--border-strong); color: var(--ink); }
+    .act-btn.stop:hover { border-color: rgba(180, 35, 24, 0.4); color: var(--crimson); }
+    .act-btn.activate { border-color: rgba(20, 108, 83, 0.3); background: var(--jade-soft); color: var(--jade); }
+
+    /* ==========================================================================
+       7. EXCEL IMPORT STUDIO
+       ========================================================================== */
+    .steps-grid { display: grid; grid-template-columns: 1fr; gap: 14px; margin-bottom: 20px; }
+    .step-card {
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      padding: 20px;
+      box-shadow: var(--shadow-xs);
+    }
+    .step-num {
+      display: inline-grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(128, 128, 128, 0.08);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+    .step-card h3 { margin: 0; font-size: 14px; font-weight: 600; }
+    .step-card p { margin: 5px 0 0; font-size: 12px; color: var(--mut); line-height: 1.6; }
+
+    .dropzone {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-radius: 16px;
+      border: 1.5px dashed var(--border-strong);
+      background: var(--surface);
+      padding: 48px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background-color 0.2s;
+    }
+    .dropzone:hover, .dropzone.drag { border-color: var(--accent); background: var(--accent-soft); }
+    .dropzone input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    .drop-ico {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(128, 128, 128, 0.08);
+      color: var(--ink-2);
+      display: grid;
+      place-items: center;
+      margin-bottom: 12px;
+      transition: transform 0.25s var(--ease), color 0.2s;
+    }
+    .dropzone:hover .drop-ico { transform: translateY(-3px); color: var(--accent); }
+
+    /* ==========================================================================
+       8. DRAWER, DIALOGS, SWITCHES & TOAST
+       ========================================================================== */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(0, 0, 0, 0.36);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      animation: fadeIn 0.2s ease both;
+    }
+    .overlay.is-drawer { justify-content: flex-end; align-items: stretch; padding: 0; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .drawer {
+      width: 100%;
+      max-width: 540px;
+      height: 100%;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      animation: drawerSlide 0.36s var(--ease) both;
+      overflow: hidden;
+    }
+    @keyframes drawerSlide {
+      from { opacity: 0; transform: translateX(-44px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+    }
+    .drawer-head h2 { margin: 0; font-size: 18px; font-weight: 700; }
+    .drawer-head p { margin: 2px 0 0; font-size: 12px; color: var(--mut); }
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 24px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .form-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    .full-col { grid-column: 1 / -1; }
+
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(128, 128, 128, 0.05);
+      padding: 12px 14px;
+    }
+    .switch-btn {
+      position: relative;
+      width: 44px;
+      height: 24px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      flex-shrink: 0;
+      transition: background-color 0.2s;
+    }
+    .switch-btn.on { background: var(--accent); border-color: transparent; }
+    .switch-thumb {
+      position: absolute;
+      top: 1px;
+      right: 2px;
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      background: #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+      transition: transform 0.22s var(--spring);
+    }
+    .switch-btn.on .switch-thumb { transform: translateX(-18px); }
+
+    .chip-group { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-2);
+      transition: all 0.18s;
+    }
+    .chip.on {
+      border-color: rgba(184, 81, 43, 0.4);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .chip.dark-on {
+      border-color: var(--ink);
+      background: var(--ink);
+      color: var(--surface);
+    }
+
+    .dialog-box {
+      width: 100%;
+      max-width: 440px;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      padding: 24px;
+      box-shadow: var(--shadow-lg);
+      animation: dialogPop 0.28s var(--ease) both;
+    }
+    @keyframes dialogPop {
+      from { opacity: 0; transform: scale(0.95) translateY(10px); }
+      to   { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .cred-box {
+      margin: 16px 0;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(128, 128, 128, 0.07);
+      padding: 14px 16px;
+      direction: ltr;
+      text-align: left;
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.85;
+    }
+
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(18px);
+      z-index: 130;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      max-width: calc(100vw - 32px);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--ink);
+      color: var(--surface);
+      padding: 10px 16px;
+      font-size: 13.5px;
+      font-weight: 500;
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s, transform 0.26s var(--ease);
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    #toast.bad { background: var(--crimson); color: #ffffff; border-color: transparent; }
+
+    /* ==========================================================================
+       9. RESPONSIVE BREAKPOINTS
+       ========================================================================== */
+    @media (min-width: 640px) {
+      .auth-header { padding: 20px 40px; }
+      .auth-main { padding: 24px 40px; }
+      .hero-h1 { font-size: 44px; }
+      .pillars-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .auth-card { padding: 32px; }
+      .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .overlay.is-drawer { padding: 12px; }
+      .drawer { border-radius: 18px; }
+      main.stage { padding: 28px 24px 56px; }
+      .page-head .btn-add { width: auto; }
+    }
+    @media (max-width: 639px) {
+      .page-head .btn-add { width: 100%; }
+      .hide-xs { display: none; }
+    }
+    @media (min-width: 768px) {
+      .mobile-cards { display: none; }
+      .table-wrap { display: block; }
+      .steps-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (min-width: 1024px) {
+      .auth-main { grid-template-columns: 7fr 5fr; gap: 56px; }
+      .hero-h1 { font-size: 52px; }
+      .shell { grid-template-columns: 268px 1fr; }
+      aside {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        border-bottom: 0;
+        border-left: 1px solid var(--border);
+        padding: 24px 16px;
+      }
+      nav { flex-direction: column; }
+      nav button { justify-content: flex-start; flex: none; }
+      main.stage { padding: 32px 28px 56px; }
+    }
+    @media (min-width: 1280px) {
+      .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    @media (min-width: 1536px) {
+      main.stage { padding: 32px 40px 56px; }
+      th, td { padding: 14px 16px; }
+      .act-btn { padding: 5px 10px; }
+      .row-actions { gap: 6px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+      .marquee-track { animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="silk-canvas" aria-hidden="true"></canvas>
+  <div class="film-grain" aria-hidden="true"></div>
+  <div id="custom-cursor" aria-hidden="true"></div>
+
+  <div id="app"></div>
+  <div id="modal"></div>
+  <div id="toast" role="status"></div>
+
+  <script>
+    /* ==========================================================================
+       1. CONFIG, SUPABASE CLIENT & DEMO DATA
+       ========================================================================== */
+    const SB_URL = 'https://qlcbvpjzywfykveuhgyi.supabase.co';
+    const SB_KEY = 'sb_publishable_leMo4fCh-y_i1XgfmcF4rg_txTxwOjH';
+    const sb = supabase.createClient(SB_URL, SB_KEY);
+
+    const $ = (s) => document.querySelector(s);
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+
+    const COLS = 'id,company_id,department_id,code,full_name,role,manager_id,is_self_service,is_active,permissions,weekly_off_days,must_change_password';
+    const DAYS = [[6, 'السبت'], [0, 'الأحد'], [1, 'الاثنين'], [2, 'الثلاثاء'], [3, 'الأربعاء'], [4, 'الخميس'], [5, 'الجمعة']];
+    const PERMS = [
+      ['manage_employees', 'إدارة الموظفين'],
+      ['manage_approval_flows', 'إعداد الموافقات'],
+      ['view_reports', 'التقارير'],
+      ['export_data', 'تصدير البيانات'],
+      ['edit_data', 'تعديل البيانات']
+    ];
+    const ROLE_LABELS = { admin: 'أدمن', hr: 'HR', employee: 'موظف' };
+    const AVATAR_TONES = [
+      ['#EAE3D8', '#5B3E26'],
+      ['#DDEAE4', '#145340'],
+      ['#E4E7F2', '#283B6B'],
+      ['#F1E1DC', '#80341E'],
+      ['#E6E3EE', '#45346B']
+    ];
+
+    const DEMO_COMPANY = { name: 'استوديو المعمار الرقمي', company_code: 'ATLR24' };
+    const DEMO_SUB = { is_active: true, days_left: 24 };
+    const DEMO_DEPS = [
+      { id: 'dep-1', name: 'الهندسة والتطوير' },
+      { id: 'dep-2', name: 'تصميم المنتجات' },
+      { id: 'dep-3', name: 'الموارد البشرية' },
+      { id: 'dep-4', name: 'العمليات والمالية' }
+    ];
+    const DEMO_EMPS = [
+      { id: 'emp-1', company_id: 'demo-co', department_id: 'dep-3', code: 'ADM01', full_name: 'أحمد المنصور', role: 'admin', manager_id: null, is_self_service: true, is_active: true, permissions: { manage_employees: true, manage_approval_flows: true, view_reports: true, export_data: true, edit_data: true }, weekly_off_days: [5, 6] },
+      { id: 'emp-2', company_id: 'demo-co', department_id: 'dep-3', code: 'HR002', full_name: 'سارة الشافعي', role: 'hr', manager_id: 'emp-1', is_self_service: true, is_active: true, permissions: { manage_employees: true, manage_approval_flows: true, view_reports: true, export_data: false, edit_data: true }, weekly_off_days: [5, 6] },
+      { id: 'emp-3', company_id: 'demo-co', department_id: 'dep-1', code: 'ENG10', full_name: 'كريم عبد الرحمن', role: 'employee', manager_id: 'emp-1', is_self_service: true, is_active: true, permissions: {}, weekly_off_days: null },
+      { id: 'emp-4', company_id: 'demo-co', department_id: 'dep-2', code: 'DES04', full_name: 'نور الهدى طارق', role: 'employee', manager_id: 'emp-3', is_self_service: true, is_active: true, permissions: {}, weekly_off_days: [5] },
+      { id: 'emp-5', company_id: 'demo-co', department_id: 'dep-4', code: 'OPS07', full_name: 'عمر فاروق', role: 'employee', manager_id: 'emp-2', is_self_service: false, is_active: true, permissions: {}, weekly_off_days: null },
+      { id: 'emp-6', company_id: 'demo-co', department_id: 'dep-1', code: 'ENG18', full_name: 'مريم يوسف', role: 'employee', manager_id: 'emp-3', is_self_service: true, is_active: false, permissions: {}, weekly_off_days: null }
+    ];
+
+    const L = (s) => String(s ?? '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim();
+    const genPw = () => {
+      const c = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      return [...crypto.getRandomValues(new Uint32Array(8))].map((n) => c[n % c.length]).join('');
+    };
+
+    let S = {
+      screen: 'loading',
+      isDemo: false,
+      v: 'emps',
+      q: '',
+      filter: 'all',
+      authTab: 'co',
+      me: null,
+      emps: [],
+      deps: [],
+      ct: {},
+      co: {},
+      sub: null,
+      rows: [],
+      cr: []
+    };
+
+    /* ==========================================================================
+       2. ICONS & HELPERS
+       ========================================================================== */
+    const ICONS = {
+      brand: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><path d="M3 17.5A3.5 3.5 0 0 1 6.5 14H10v7H6.5A3.5 3.5 0 0 1 3 17.5z"/></svg>`,
+      sun: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`,
+      moon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
+      users: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+      sheet: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h2"/><path d="M8 17h2"/><path d="M14 13h2"/><path d="M14 17h2"/></svg>`,
+      upload: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>`,
+      search: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`,
+      copy: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`,
+      check: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>`,
+      close: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`,
+      eye: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`,
+      arrow: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>`,
+      spark: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg>`,
+      shield: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>`,
+      key: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>`,
+      edit: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>`,
+      power: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>`,
+      building: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/></svg>`,
+      out: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>`,
+      dl: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`
+    };
+
+    const getTheme = () => (document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
+    const themeIcon = () => (getTheme() === 'dark' ? ICONS.sun : ICONS.moon);
+
+    function toggleTheme() {
+      const next = getTheme() === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('hr_atelier_theme', next); } catch {}
+      document.querySelectorAll('[data-act="theme"]').forEach((b) => { b.innerHTML = themeIcon(); });
+    }
+
+    function avatarTone(name) {
+      const s = String(name || 'A');
+      let h = 0;
+      for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+      return AVATAR_TONES[h % AVATAR_TONES.length];
+    }
+
+    function initials(name) {
+      const p = String(name || '').trim().split(/\s+/).filter(Boolean);
+      if (!p.length) return '؟';
+      return p.length === 1 ? p[0].slice(0, 2) : p[0][0] + p[1][0];
+    }
+
+    function toast(msg, bad = false) {
+      const t = $('#toast');
+      t.innerHTML = (bad ? '' : `<span style="color:var(--jade)">${ICONS.check}</span>`) + `<span>${esc(msg)}</span>`;
+      t.className = 'show' + (bad ? ' bad' : '');
+      clearTimeout(toast.t);
+      toast.t = setTimeout(() => { t.className = ''; }, 3600);
+    }
+
+    function setModal(html) {
+      $('#modal').innerHTML = html || '';
+      document.body.classList.toggle('sheet-open', Boolean(html));
+    }
+
+    async function copyText(text, btn) {
+      try {
+        await navigator.clipboard.writeText(text);
+        toast('تم النسخ');
+        if (btn) {
+          const prev = btn.innerHTML;
+          btn.innerHTML = `<span style="color:var(--jade);display:inline-flex;align-items:center;gap:4px">${ICONS.check}<span>تم النسخ</span></span>`;
+          setTimeout(() => { btn.innerHTML = prev; }, 1600);
+        }
+      } catch {
+        toast('تعذر النسخ التلقائي', true);
+      }
+    }
+
+    async function callFn(name, body) {
+      const { data, error } = await sb.functions.invoke(name, { body });
+      if (error) {
+        let m = error.message;
+        try { m = (await error.context.json()).error || m; } catch {}
+        throw new Error(m === 'SUBSCRIPTION_EXPIRED' ? 'الاشتراك منتهي. جدّد الاشتراك لتكملة التعديل' : m);
+      }
+      return data;
+    }
+
+    function csv(name, rows) {
+      const g = (c) => {
+        c = String(c ?? '');
+        if (/^[=+\-@]/.test(c)) c = "'" + c;
+        return '"' + c.replace(/"/g, '""') + '"';
+      };
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map((r) => r.map(g).join(',')).join('\n')], { type: 'text/csv' }));
+      a.download = name;
+      a.click();
+    }
+
+    function positionSeg(seg, instant) {
+      if (!seg) return;
+      const pill = seg.querySelector('.seg-pill');
+      const on = seg.querySelector('button.on');
+      if (!pill || !on) return;
+      if (instant) pill.style.transition = 'none';
+      const sr = seg.getBoundingClientRect();
+      const or = on.getBoundingClientRect();
+      pill.style.right = (sr.right - or.right) + 'px';
+      pill.style.width = or.width + 'px';
+      if (instant) requestAnimationFrame(() => { pill.style.transition = ''; });
+    }
+
+    function positionNav(instant) {
+      const nav = document.querySelector('aside nav');
+      const on = nav?.querySelector('button.on');
+      const pill = nav?.querySelector('.nav-pill');
+      if (!nav || !on || !pill) return;
+      const nr = nav.getBoundingClientRect();
+      const or = on.getBoundingClientRect();
+      if (instant) pill.style.transition = 'none';
+      if (window.innerWidth < 1024) {
+        pill.style.right = (nr.right - or.right) + 'px';
+        pill.style.width = or.width + 'px';
+        pill.style.top = '0px';
+        pill.style.height = or.height + 'px';
+        pill.style.left = 'auto';
+      } else {
+        pill.style.top = (or.top - nr.top) + 'px';
+        pill.style.height = or.height + 'px';
+        pill.style.right = '0px';
+        pill.style.left = '0px';
+        pill.style.width = 'auto';
+      }
+      if (instant) requestAnimationFrame(() => { pill.style.transition = ''; });
+    }
+
+    function animateCount(id, target) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = target; return; }
+      const dur = 680, t0 = performance.now();
+      (function step(now) {
+        const p = Math.min((now - t0) / dur, 1);
+        const e = 1 - Math.pow(1 - p, 3);
+        el.textContent = Math.round(target * e);
+        if (p < 1) requestAnimationFrame(step);
+        else el.textContent = target;
+      })(t0);
+    }
+
+    function runSplitReveal() {
+      if (typeof gsap === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const words = document.querySelectorAll('.split-word');
+      if (!words.length) return;
+      gsap.from(words, {
+        y: 16,
+        opacity: 0,
+        duration: 0.48,
+        stagger: 0.032,
+        ease: 'power3.out',
+        clearProps: 'transform,opacity'
+      });
+    }
+
+    /* ==========================================================================
+       3. AUTH & ONBOARDING VIEWS
+       ========================================================================== */
+    function authView() {
+      S.screen = 'auth';
+      S.isDemo = false;
+      S.authTab = 'co';
+      $('#silk-canvas').style.display = 'block';
+      const headline = 'إدارة الموارد البشرية، بصياغة بصرية تليق بفريقك.';
+      const splitHtml = headline.split(' ').map((w) => `<span class="split-wrap"><span class="split-word">${w}</span></span>`).join(' ');
+      const marqueeItems = [
+        'إدارة دليل الموظفين بالكامل',
+        'صلاحيات الـ HR المخصصة',
+        'استيراد جماعي من Excel مع التحقق الفوري',
+        'توليد كلمات المرور الآمنة',
+        'ربط الهيكل الإداري والمدراء',
+        'تحديد أيام الراحة الأسبوعية',
+        'تصدير كشوف بيانات الدخول'
+      ];
+      const marqueeHtml = [...marqueeItems, ...marqueeItems]
+        .map((t) => `<div class="marquee-item"><span class="marquee-dot"></span><span>${t}</span></div>`)
+        .join('');
+
+      $('#app').innerHTML = `
+        <div class="auth-page">
+          <header class="auth-header">
+            <div class="brand-lockup">
+              <div class="brand-box">${ICONS.brand}</div>
+              <div>
+                <span class="brand-title">أتيليه HR</span>
+                <span class="brand-sub">منصة الموارد البشرية</span>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px">
+              <button type="button" class="btn sec sm hide-xs" data-act="demo" data-cursor="button" data-magnetic>
+                <span style="color:var(--accent)">${ICONS.spark}</span>
+                <span>معاينة حية للوحة</span>
+              </button>
+              <button type="button" class="icon-btn" data-act="theme" data-cursor="button" aria-label="تبديل المظهر">${themeIcon()}</button>
+            </div>
+          </header>
+
+          <main class="auth-main">
+            <section class="auth-story">
+              <div class="eyebrow"><span class="eyebrow-dot"></span><span>إدارة متكاملة للفرق، الصلاحيات، واستيراد Excel</span></div>
+              <h1 class="hero-h1">${splitHtml}</h1>
+              <p class="hero-desc">لوحة موحدة لإدارة هيكل الشركة، متابعة حسابات الموظفين، ضبط صلاحيات الـ HR وأيام الراحة الأسبوعية، واستيراد مئات السجلات من Excel بدقة تامة.</p>
+              <div class="pillars-grid">
+                <div class="pillar-card" data-cursor="card">
+                  <div class="pillar-ico">${ICONS.shield}</div>
+                  <h3>صلاحيات دقيقة</h3>
+                  <p>تحكم مرن بأدوار الأدمن والـ HR وطلبات الخدمة الذاتية</p>
+                </div>
+                <div class="pillar-card" data-cursor="card">
+                  <div class="pillar-ico">${ICONS.sheet}</div>
+                  <h3>استيراد ذكي</h3>
+                  <p>فحص فوري لملفات Excel وربط تلقائي بالمدراء</p>
+                </div>
+                <div class="pillar-card" data-cursor="card">
+                  <div class="pillar-ico">${ICONS.key}</div>
+                  <h3>دخول موحد وآمن</h3>
+                  <p>توليد كلمات مرور مؤقتة وكود شركة خاص للموظفين</p>
+                </div>
+              </div>
+            </section>
+
+            <section>
+              <div class="auth-card">
+                <div class="auth-card-head">
+                  <div>
+                    <h2>بوابة الدخول</h2>
+                    <p>اختر طريقة الدخول لحساب شركتك</p>
+                  </div>
+                  <div class="auth-card-ico">${ICONS.building}</div>
+                </div>
+
+                <div class="seg full" id="auth-seg">
+                  <div class="seg-pill"></div>
+                  <button type="button" class="on" data-tab="co" data-cursor="button">حساب الشركة</button>
+                  <button type="button" data-tab="emp" data-cursor="button">دخول بالكود (HR)</button>
+                </div>
+
+                <form id="f-co" class="auth-form">
+                  <div>
+                    <label class="field-label">البريد الإلكتروني</label>
+                    <input class="input" name="email" type="email" placeholder="hr@company.com" required>
+                  </div>
+                  <div>
+                    <label class="field-label">كلمة السر</label>
+                    <div class="pw-wrap">
+                      <input class="input" name="password" type="password" minlength="6" placeholder="••••••••" required>
+                      <button type="button" class="pw-eye" data-act="eye" tabindex="-1" aria-label="إظهار أو إخفاء">${ICONS.eye}</button>
+                    </div>
+                  </div>
+                  <button type="submit" class="btn lg" style="width:100%" data-cursor="button" data-magnetic>
+                    <span>دخول للوحة</span>
+                    ${ICONS.arrow}
+                  </button>
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+                    <button type="button" class="btn sec" data-act="signup" data-cursor="button">إنشاء حساب شركة</button>
+                    <button type="button" class="btn sec" data-act="reset" data-cursor="button">نسيت كلمة السر</button>
+                  </div>
+                </form>
+
+                <form id="f-emp" class="auth-form" hidden>
+                  <div>
+                    <label class="field-label">كود الشركة</label>
+                    <input class="input mono" name="cc" dir="ltr" autocapitalize="characters" placeholder="COMP01" required>
+                  </div>
+                  <div>
+                    <label class="field-label">الكود الوظيفي</label>
+                    <input class="input mono" name="ec" dir="ltr" placeholder="HR002" required>
+                  </div>
+                  <div>
+                    <label class="field-label">كلمة السر</label>
+                    <div class="pw-wrap">
+                      <input class="input" name="pw" type="password" placeholder="••••••••" required>
+                      <button type="button" class="pw-eye" data-act="eye" tabindex="-1" aria-label="إظهار أو إخفاء">${ICONS.eye}</button>
+                    </div>
+                  </div>
+                  <button type="submit" class="btn lg" style="width:100%" data-cursor="button" data-magnetic>
+                    <span>دخول بالكود</span>
+                    ${ICONS.arrow}
+                  </button>
+                </form>
+
+                <div class="demo-switch-wrap">
+                  <button type="button" class="demo-switch-btn" data-act="demo" data-cursor="button">
+                    <span style="display:flex;align-items:center;gap:8px"><span style="color:var(--accent)">${ICONS.spark}</span><span>تجربة تفاعلية فورية للوحة (بيانات افتراضية)</span></span>
+                    ${ICONS.arrow}
+                  </button>
+                </div>
+              </div>
+            </section>
+          </main>
+
+          <footer class="marquee-wrap" dir="ltr">
+            <div class="marquee-track" dir="rtl">${marqueeHtml}</div>
+          </footer>
+        </div>`;
+
+      requestAnimationFrame(() => {
+        positionSeg($('#auth-seg'), true);
+        runSplitReveal();
+      });
+    }
+
+    function msgView(text) {
+      S.screen = 'msg';
+      $('#silk-canvas').style.display = 'block';
+      $('#app').innerHTML = `
+        <div style="min-height:100vh;display:grid;place-items:center;padding:20px">
+          <div class="auth-card" style="max-width:440px;width:100%">
+            <h1 style="margin:0 0 8px;font-size:20px">تنبيه الصلاحية</h1>
+            <p style="margin:0 0 20px;color:var(--ink-2)">${esc(text)}</p>
+            <button type="button" class="btn sec" data-act="out">${ICONS.out}<span>خروج</span></button>
+          </div>
+        </div>`;
+    }
+
+    function pwView(mode) {
+      S.screen = 'pw';
+      S.pwMode = mode;
+      $('#silk-canvas').style.display = 'block';
+      $('#app').innerHTML = `
+        <div style="min-height:100vh;display:grid;place-items:center;padding:20px">
+          <div class="auth-card" style="max-width:440px;width:100%">
+            <h1 style="margin:0 0 6px;font-size:20px">${mode === 'owner' ? 'كلمة سر جديدة' : 'غيّر كلمة السر'}</h1>
+            ${mode === 'owner' ? '' : '<p style="margin:0 0 16px;color:var(--mut);font-size:13px">لازم تغيّر كلمة السر في أول دخول لحسابك.</p>'}
+            <form id="f-pw" class="auth-form">
+              <div>
+                <label class="field-label">كلمة السر الجديدة (8 أحرف على الأقل)</label>
+                <div class="pw-wrap">
+                  <input class="input" name="p" type="password" minlength="8" required>
+                  <button type="button" class="pw-eye" data-act="eye" tabindex="-1">${ICONS.eye}</button>
+                </div>
+              </div>
+              <button type="submit" class="btn lg" style="width:100%">حفظ كلمة السر</button>
+            </form>
+          </div>
+        </div>`;
+    }
+
+    function regView() {
+      S.screen = 'reg';
+      $('#silk-canvas').style.display = 'block';
+      $('#app').innerHTML = `
+        <div style="min-height:100vh;display:grid;place-items:center;padding:20px">
+          <div class="auth-card" style="max-width:440px;width:100%">
+            <h1 style="margin:0 0 6px;font-size:20px">إنشاء ملف الشركة</h1>
+            <p style="margin:0 0 16px;color:var(--mut);font-size:13px">آخر خطوة. هيتولّد كود للشركة يدخل بيه الموظفون.</p>
+            <form id="f-reg" class="auth-form">
+              <div><label class="field-label">اسم الشركة</label><input class="input" name="c" minlength="2" required></div>
+              <div><label class="field-label">اسمك</label><input class="input" name="o" minlength="2" required></div>
+              <div style="display:flex;gap:10px">
+                <button type="submit" class="btn" style="flex:1">إنشاء الشركة</button>
+                <button type="button" class="btn sec" data-act="out">خروج</button>
+              </div>
+            </form>
+          </div>
+        </div>`;
+    }
+
+    async function loadMe() {
+      const { data: { user } } = await sb.auth.getUser();
+      if (!user) return authView();
+      const { data: me } = await sb.from('employees').select(COLS).eq('id', user.id).maybeSingle();
+      if (!me) return regView();
+      S.me = me;
+      if (me.must_change_password) return pwView('emp');
+      if (!(me.role === 'admin' || me.permissions?.manage_employees)) {
+        return msgView('اللوحة دي لمسؤولي الموارد البشرية. استخدم تطبيق الموبايل.');
+      }
+      await loadData();
+      S.isDemo = false;
+      S.v = 'emps';
+      shell();
+    }
+
+    async function loadData() {
+      const [e, d, c, co, sub] = await Promise.all([
+        sb.from('employees').select(COLS).order('code'),
+        sb.from('departments').select('id,name').order('name'),
+        sb.rpc('employee_contacts'),
+        sb.from('companies').select('name,company_code').single(),
+        sb.rpc('my_subscription')
+      ]);
+      S.emps = e.data || [];
+      S.deps = d.data || [];
+      S.ct = Object.fromEntries((c.data || []).map((x) => [x.id, x]));
+      S.co = co.data || {};
+      S.sub = (sub.data || [])[0] || null;
+    }
+
+    function enterDemo() {
+      S.isDemo = true;
+      S.me = { ...DEMO_EMPS[0] };
+      S.emps = DEMO_EMPS.map((e) => ({ ...e }));
+      S.deps = DEMO_DEPS.map((d) => ({ ...d }));
+      S.co = { ...DEMO_COMPANY };
+      S.sub = { ...DEMO_SUB };
+      S.v = 'emps';
+      S.q = '';
+      S.filter = 'all';
+      shell();
+      toast('تم فتح وضع المعاينة التفاعلية');
+    }
+
+    /* ==========================================================================
+       4. DASHBOARD SHELL & VIEWS
+       ========================================================================== */
+    function shell() {
+      S.screen = 'app';
+      $('#silk-canvas').style.display = 'none';
+      const [bg, fg] = avatarTone(S.me.full_name);
+
+      const navBtns = [
+        { k: 'emps', label: 'الموظفون', icon: ICONS.users },
+        { k: 'imp', label: 'استيراد من Excel', icon: ICONS.sheet }
+      ].map((x) => `<button type="button" data-nav="${x.k}" class="${S.v === x.k ? 'on' : ''}" data-cursor="button"><span class="nav-ico">${x.icon}</span><span>${x.label}</span></button>`).join('');
+
+      $('#app').innerHTML = `
+        <div class="shell">
+          <aside>
+            <div class="aside-top">
+              <div class="aside-head">
+                <div class="brand-lockup" style="min-width:0">
+                  <div class="brand-box">${ICONS.brand}</div>
+                  <div style="min-width:0">
+                    <span class="brand-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(S.co.name || 'الشركة')}</span>
+                    <span class="brand-sub">لوحة الموارد البشرية</span>
+                  </div>
+                </div>
+                <button type="button" class="icon-btn" data-act="theme" data-cursor="button" aria-label="تبديل المظهر">${themeIcon()}</button>
+              </div>
+
+              <button type="button" class="co-copy-btn" data-act="copy-co" data-cursor="button" title="اضغط لنسخ كود الشركة">
+                <div class="co-copy-top">
+                  <span>كود الشركة للموظفين</span>
+                  <span id="co-copy-lbl" style="display:inline-flex;align-items:center;gap:4px;color:var(--ink-2);font-weight:500">${ICONS.copy}<span>نسخ</span></span>
+                </div>
+                <div class="co-copy-val">${esc(S.co.company_code || '—')}</div>
+              </button>
+
+              <nav><div class="nav-pill"></div>${navBtns}</nav>
+            </div>
+
+            <div class="aside-foot">
+              <div class="user-meta">
+                <div class="avatar" style="background:${bg};color:${fg}">${esc(initials(S.me.full_name))}</div>
+                <div style="min-width:0">
+                  <div style="font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(S.me.full_name)}</div>
+                  <div style="font-size:11px;color:var(--mut)">${esc(ROLE_LABELS[S.me.role] || S.me.role)}</div>
+                </div>
+              </div>
+              <button type="button" class="btn sec sm" data-act="out" data-cursor="button">${ICONS.out}<span>خروج</span></button>
+            </div>
+          </aside>
+
+          <main class="stage" id="main-stage"></main>
+        </div>`;
+
+      requestAnimationFrame(() => {
+        positionNav(true);
+        renderView();
+      });
+    }
+
+    function bannersHtml() {
+      let html = '';
+      if (S.isDemo) {
+        html += `<div class="banner demo">
+          <span style="display:flex;align-items:center;gap:8px">${ICONS.spark}<span>وضع المعاينة التفاعلية — التعديلات تُحفظ محلياً في الجلسة فقط.</span></span>
+          <button type="button" data-act="out" style="background:none;border:0;color:inherit;text-decoration:underline;font-weight:600">العودة لتسجيل الدخول الحقيقي</button>
+        </div>`;
+      }
+      if (S.sub && !S.sub.is_active) {
+        html += `<div class="banner bad">الاشتراك منتهي. بياناتك محفوظة لكن التعديل متوقف لحد التجديد.</div>`;
+      } else if (S.sub && S.sub.is_active && S.sub.days_left <= 7) {
+        html += `<div class="banner warn">متبقي ${S.sub.days_left} يوم على نهاية الاشتراك.</div>`;
+      }
+      return html;
+    }
+
+    function renderView() {
+      const main = $('#main-stage');
+      if (!main) return;
+      if (S.v === 'emps') {
+        main.innerHTML = bannersHtml() + `<div class="view-enter">${empHtml()}</div>`;
+        fillEmpLists();
+        animateCount('emp-count', S.emps.length);
+        animateCount('kpi-total', S.emps.length);
+        animateCount('kpi-active', S.emps.filter((x) => x.is_active).length);
+        animateCount('kpi-deps', S.deps.length);
+        animateCount('kpi-self', S.emps.filter((x) => x.is_self_service).length);
+        requestAnimationFrame(() => positionSeg($('#emp-seg'), true));
+      } else {
+        main.innerHTML = bannersHtml() + `<div class="view-enter">${impHtml()}</div>`;
+        bindDropzone();
+      }
+    }
+
+    function nav(v) {
+      if (S.v === v) return;
+      S.v = v;
+      document.querySelectorAll('aside nav button').forEach((b) => b.classList.toggle('on', b.dataset.nav === v));
+      positionNav(false);
+      renderView();
+    }
+
+    /* ==========================================================================
+       5. EMPLOYEES VIEW & DRAWER / MODALS
+       ========================================================================== */
+    function empHtml() {
+      return `
+        <div class="page-head">
+          <div>
+            <div class="page-title-row">
+              <h1>الموظفون</h1>
+              <span class="count-pill" id="emp-count">0</span>
+            </div>
+            <p class="page-sub">إدارة دليل الفريق، الأدوار، الصلاحيات، وأيام الراحة الأسبوعية</p>
+          </div>
+          <button type="button" class="btn btn-add" data-act="add" data-cursor="button" data-magnetic>+ إضافة موظف</button>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="tilt-card" data-tilt data-cursor="card">
+            <div class="kpi-top"><span>إجمالي الموظفين</span><span class="kpi-dot" style="background:var(--accent)"></span></div>
+            <div class="kpi-val" id="kpi-total">0</div>
+            <div class="kpi-sub">مسجلين في الشركة</div>
+          </div>
+          <div class="tilt-card" data-tilt data-cursor="card">
+            <div class="kpi-top"><span>الحسابات النشطة</span><span class="kpi-dot" style="background:var(--jade)"></span></div>
+            <div class="kpi-val" id="kpi-active">0</div>
+            <div class="kpi-sub">حسابات فعّالة الآن</div>
+          </div>
+          <div class="tilt-card" data-tilt data-cursor="card">
+            <div class="kpi-top"><span>الأقسام</span><span class="kpi-dot" style="background:var(--ink-2)"></span></div>
+            <div class="kpi-val" id="kpi-deps">0</div>
+            <div class="kpi-sub">إدارات نشطة</div>
+          </div>
+          <div class="tilt-card" data-tilt data-cursor="card">
+            <div class="kpi-top"><span>الخدمة الذاتية</span><span class="kpi-dot" style="background:var(--accent)"></span></div>
+            <div class="kpi-val" id="kpi-self">0</div>
+            <div class="kpi-sub">يرفعون طلباتهم بأنفسهم</div>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="search-box">
+            <span class="search-ico">${ICONS.search}</span>
+            <input id="q" class="input" placeholder="بحث بالاسم أو الكود الوظيفي..." value="${esc(S.q)}">
+            <span class="kbd-hint">/</span>
+          </div>
+          <div class="seg" id="emp-seg">
+            <div class="seg-pill"></div>
+            <button type="button" data-filter="all" class="${S.filter === 'all' ? 'on' : ''}" data-cursor="button">الكل</button>
+            <button type="button" data-filter="active" class="${S.filter === 'active' ? 'on' : ''}" data-cursor="button">نشط</button>
+            <button type="button" data-filter="off" class="${S.filter === 'off' ? 'on' : ''}" data-cursor="button">موقوف</button>
+            <button type="button" data-filter="mgr" class="${S.filter === 'mgr' ? 'on' : ''}" data-cursor="button">HR / أدمن</button>
+          </div>
+        </div>
+
+        <div class="mobile-cards" id="mobile-cards"></div>
+
+        <div class="table-wrap">
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>الكود</th>
+                  <th>الاسم</th>
+                  <th>القسم</th>
+                  <th>المدير</th>
+                  <th>الدور</th>
+                  <th>الطلبات</th>
+                  <th>الحالة</th>
+                  <th style="text-align:left">إجراءات</th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+        </div>`;
+    }
+
+    function fillEmpLists() {
+      const q = S.q.trim().toLowerCase();
+      const names = Object.fromEntries(S.emps.map((e) => [e.id, e.full_name]));
+      const deps = Object.fromEntries(S.deps.map((d) => [d.id, d.name]));
+
+      const list = S.emps.filter((e) => {
+        if (S.filter === 'active' && !e.is_active) return false;
+        if (S.filter === 'off' && e.is_active) return false;
+        if (S.filter === 'mgr' && e.role === 'employee') return false;
+        if (!q) return true;
+        return e.full_name.toLowerCase().includes(q) || e.code.toLowerCase().includes(q);
+      });
+
+      const emptyMsg = 'مفيش موظفين مطابقين. اضغط «إضافة موظف» أو استورد ملف Excel.';
+
+      const mEl = $('#mobile-cards');
+      if (mEl) {
+        mEl.innerHTML = list.length ? list.map((e) => {
+          const [bg, fg] = avatarTone(e.full_name);
+          return `
+            <div class="emp-mcard">
+              <div class="emp-mcard-top">
+                <div style="display:flex;align-items:center;gap:10px;min-width:0">
+                  <span class="avatar" style="background:${bg};color:${fg}">${esc(initials(e.full_name))}</span>
+                  <div style="min-width:0">
+                    <div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(e.full_name)}</div>
+                    <div style="font-size:12px;color:var(--mut);display:flex;align-items:center;gap:6px">
+                      <span class="mono" dir="ltr">${esc(e.code)}</span><span>•</span><span>${esc(deps[e.department_id] || 'بدون قسم')}</span>
+                    </div>
+                  </div>
+                </div>
+                <span class="status-pill ${e.is_active ? '' : 'off'}"><span class="status-dot"></span>${e.is_active ? 'نشط' : 'موقوف'}</span>
+              </div>
+              <div class="emp-mcard-foot">
+                <div style="display:flex;align-items:center;gap:8px;color:var(--ink-2)">
+                  <span class="role-badge ${e.role}">${esc(ROLE_LABELS[e.role])}</span>
+                  <span style="color:var(--mut)">المدير: ${esc(names[e.manager_id] || '—')}</span>
+                </div>
+                <div class="row-actions">
+                  <button type="button" class="act-btn" data-act="edit" data-id="${e.id}">تعديل</button>
+                  <button type="button" class="act-btn" data-act="pw" data-id="${e.id}">كلمة سر</button>
+                  ${e.id === S.me.id ? '' : `<button type="button" class="act-btn" data-act="tog" data-id="${e.id}">${e.is_active ? 'إيقاف' : 'تفعيل'}</button>`}
+                </div>
+              </div>
+            </div>`;
+        }).join('') : `<div class="emp-mcard" style="text-align:center;padding:34px;color:var(--mut)">${emptyMsg}</div>`;
+      }
+
+      const tEl = $('#rows');
+      if (tEl) {
+        tEl.innerHTML = list.length ? list.map((e) => {
+          const [bg, fg] = avatarTone(e.full_name);
+          return `
+            <tr>
+              <td><span class="code-tag">${esc(e.code)}</span></td>
+              <td>
+                <div style="display:flex;align-items:center;gap:9px">
+                  <span class="avatar" style="background:${bg};color:${fg}">${esc(initials(e.full_name))}</span>
+                  <span style="font-weight:500">${esc(e.full_name)}</span>
+                </div>
+              </td>
+              <td style="color:var(--ink-2)">${esc(deps[e.department_id] || '—')}</td>
+              <td style="color:var(--ink-2)">${esc(names[e.manager_id] || '—')}</td>
+              <td><span class="role-badge ${e.role}">${esc(ROLE_LABELS[e.role])}</span></td>
+              <td style="font-size:12px;color:var(--mut)">${e.is_self_service ? 'بنفسه' : 'مديره'}</td>
+              <td><span class="status-pill ${e.is_active ? '' : 'off'}"><span class="status-dot"></span>${e.is_active ? 'نشط' : 'موقوف'}</span></td>
+              <td>
+                <div class="row-actions">
+                  <button type="button" class="act-btn" data-act="edit" data-id="${e.id}" data-cursor="button">${ICONS.edit}<span>تعديل</span></button>
+                  <button type="button" class="act-btn" data-act="pw" data-id="${e.id}" data-cursor="button">${ICONS.key}<span>كلمة سر</span></button>
+                  ${e.id === S.me.id ? '' : `<button type="button" class="act-btn ${e.is_active ? 'stop' : 'activate'}" data-act="tog" data-id="${e.id}" data-cursor="button">${ICONS.power}<span>${e.is_active ? 'إيقاف' : 'تفعيل'}</span></button>`}
+                </div>
+              </td>
+            </tr>`;
+        }).join('') : `<tr><td colspan="8" style="text-align:center;padding:44px;color:var(--mut)">${emptyMsg}</td></tr>`;
+      }
+    }
+
+    function openEmployeeDrawer(id) {
+      const e = id ? S.emps.find((x) => x.id === id) : null;
+      const isA = S.me.role === 'admin';
+      const off = e?.weekly_off_days || [];
+      const P = e?.permissions || {};
+      const opts = S.emps
+        .filter((x) => x.is_active && x.id !== id)
+        .map((x) => `<option value="${x.id}" ${e?.manager_id === x.id ? 'selected' : ''}>${esc(x.code)} — ${esc(x.full_name)}</option>`)
+        .join('');
+
+      setModal(`
+        <div class="overlay is-drawer">
+          <div class="drawer">
+            <div class="drawer-head">
+              <div>
+                <h2>${e ? 'تعديل بيانات الموظف' : 'إضافة موظف جديد'}</h2>
+                <p>${e ? `تحديث ملف ${esc(e.full_name)}` : 'أدخل البيانات الأساسية وصلاحيات الدخول'}</p>
+              </div>
+              <button type="button" class="icon-btn" data-act="close" aria-label="إغلاق">${ICONS.close}</button>
+            </div>
+            <form id="f-emp-save" class="drawer-body">
+              <input type="hidden" name="id" value="${id || ''}">
+              <input type="hidden" name="self_val" id="self_val" value="${e?.is_self_service === false ? '0' : '1'}">
+              <input type="hidden" name="om_val" id="om_val" value="${e?.weekly_off_days ? 'cus' : 'def'}">
+              <div class="form-grid">
+                <div>
+                  <label class="field-label">الكود الوظيفي (إنجليزي وأرقام)</label>
+                  <input class="input mono" name="code" value="${esc(e?.code)}" ${e ? 'disabled' : 'required'} dir="ltr" pattern="[A-Za-z0-9]{1,20}" placeholder="EMP01">
+                </div>
+                <div>
+                  <label class="field-label">الاسم الكامل</label>
+                  <input class="input" name="name" value="${esc(e?.full_name)}" required placeholder="الاسم ثلاثي">
+                </div>
+                <div>
+                  <label class="field-label">القسم</label>
+                  <input class="input" name="dept" list="dl" value="${esc(S.deps.find((d) => d.id === e?.department_id)?.name)}" placeholder="اختر أو اكتب قسماً">
+                  <datalist id="dl">${S.deps.map((d) => `<option value="${esc(d.name)}">`).join('')}</datalist>
+                </div>
+                <div>
+                  <label class="field-label">المدير المباشر</label>
+                  <select class="select" name="mgr"><option value="">— بدون —</option>${opts}</select>
+                </div>
+                <div>
+                  <label class="field-label">الدور</label>
+                  <select class="select" name="role" id="role" ${e?.role === 'admin' ? 'disabled' : ''}>
+                    <option value="employee" ${e?.role === 'employee' ? 'selected' : ''}>موظف</option>
+                    ${isA ? `<option value="hr" ${e?.role === 'hr' ? 'selected' : ''}>HR</option>` : ''}
+                    ${e?.role === 'admin' ? '<option value="admin" selected>أدمن</option>' : ''}
+                  </select>
+                </div>
+                ${e ? '' : `
+                <div>
+                  <label class="field-label">كلمة السر الابتدائية</label>
+                  <div style="display:flex;gap:6px">
+                    <input class="input mono" name="pw" id="pw" value="${genPw()}" required minlength="4" dir="ltr" style="flex:1">
+                    <button type="button" class="btn sec sm" data-act="gen">توليد</button>
+                  </div>
+                </div>`}
+
+                <div class="full-col" id="perms" ${e?.role === 'hr' ? '' : 'hidden'}>
+                  <label class="field-label">صلاحيات الـ HR</label>
+                  <div class="chip-group">
+                    ${PERMS.map(([k, t]) => {
+                      const on = P[k] ?? !e;
+                      return `<label class="chip ${on ? 'on' : ''}" data-chip-toggle><input type="checkbox" name="perm" value="${k}" ${on ? 'checked' : ''} hidden>${t}</label>`;
+                    }).join('')}
+                  </div>
+                </div>
+
+                <div class="full-col switch-row">
+                  <div>
+                    <div style="font-size:12.5px;font-weight:600">يعمل طلباته بنفسه</div>
+                    <div style="font-size:11px;color:var(--mut)">عند الإيقاف، مديره المباشر هو من يرفع الطلبات نيابة عنه</div>
+                  </div>
+                  <button type="button" class="switch-btn ${e?.is_self_service === false ? '' : 'on'}" data-act="toggle-self" aria-label="تبديل الخدمة الذاتية"><span class="switch-thumb"></span></button>
+                </div>
+
+                <div class="full-col">
+                  <label class="field-label">أيام الراحة الأسبوعية</label>
+                  <div class="chip-group" style="margin-bottom:8px">
+                    <button type="button" class="chip ${e?.weekly_off_days ? '' : 'dark-on'}" data-om="def">افتراضي الشركة</button>
+                    <button type="button" class="chip ${e?.weekly_off_days ? 'dark-on' : ''}" data-om="cus">أيام مخصصة</button>
+                  </div>
+                  <div class="chip-group">
+                    ${DAYS.map(([n, t]) => {
+                      const active = e?.weekly_off_days && off.includes(n);
+                      return `<label class="chip ${active ? 'on' : ''}" data-day-chip><input type="checkbox" name="off" value="${n}" ${off.includes(n) ? 'checked' : ''} hidden>${t}</label>`;
+                    }).join('')}
+                  </div>
+                </div>
+              </div>
+
+              <div style="display:flex;gap:10px;border-top:1px solid var(--border);padding-top:16px">
+                <button type="submit" class="btn" style="flex:1">حفظ البيانات</button>
+                <button type="button" class="btn sec" data-act="close">إلغاء</button>
+              </div>
+            </form>
+          </div>
+        </div>`);
+    }
+
+    function openPasswordModal(emp) {
+      setModal(`
+        <div class="overlay">
+          <div class="dialog-box">
+            <h2 style="margin:0 0 4px;font-size:18px">إعادة تعيين كلمة السر</h2>
+            <p style="margin:0 0 16px;font-size:12.5px;color:var(--mut)">كلمة سر جديدة للموظف ${esc(emp.full_name)} (سيُطلب تغييرها في أول دخول)</p>
+            <form id="f-reset-pw">
+              <input type="hidden" name="code" value="${esc(emp.code)}">
+              <input type="hidden" name="name" value="${esc(emp.full_name)}">
+              <div style="display:flex;gap:8px;margin-bottom:16px">
+                <input class="input mono" name="p" id="pw" value="${genPw()}" minlength="4" required dir="ltr" style="flex:1">
+                <button type="button" class="btn sec sm" data-act="gen">توليد</button>
+              </div>
+              <div style="display:flex;gap:8px">
+                <button type="submit" class="btn" style="flex:1">حفظ كلمة السر</button>
+                <button type="button" class="btn sec" data-act="close">إلغاء</button>
+              </div>
+            </form>
+          </div>
+        </div>`);
+    }
+
+    function openToggleModal(emp) {
+      const stop = emp.is_active;
+      setModal(`
+        <div class="overlay">
+          <div class="dialog-box">
+            <h2 style="margin:0 0 6px;font-size:18px">${stop ? 'إيقاف حساب موظف' : 'تفعيل حساب موظف'}</h2>
+            <p style="margin:0 0 20px;font-size:13.5px;color:var(--ink-2)">هل تريد ${stop ? 'إيقاف' : 'تفعيل'} حساب <b>${esc(emp.full_name)}</b> (${esc(emp.code)})؟</p>
+            <div style="display:flex;gap:8px">
+              <button type="button" class="btn ${stop ? 'danger' : ''}" style="flex:1" data-act="confirm-tog" data-id="${emp.id}">${stop ? 'تأكيد الإيقاف' : 'تأكيد التفعيل'}</button>
+              <button type="button" class="btn sec" data-act="close">إلغاء</button>
+            </div>
+          </div>
+        </div>`);
+    }
+
+    function openCredModal(title, subtitle, lines) {
+      setModal(`
+        <div class="overlay">
+          <div class="dialog-box">
+            <h2 style="margin:0 0 4px;font-size:18px">${esc(title)}</h2>
+            <p style="margin:0;font-size:12.5px;color:var(--mut)">${esc(subtitle)}</p>
+            <div class="cred-box">${lines.map((l) => `<div>${esc(l)}</div>`).join('')}</div>
+            <div style="display:flex;gap:8px">
+              <button type="button" class="btn" style="flex:1" data-act="copy-text" data-copy="${esc(lines.join('\n'))}">${ICONS.copy}<span>نسخ البيانات</span></button>
+              <button type="button" class="btn sec" data-act="close">${ICONS.check}<span>تمام</span></button>
+            </div>
+          </div>
+        </div>`);
+    }
+
+    async function saveEmp(f) {
+      const g = (n) => f.get(n) || '';
+      const id = g('id');
+      const name = g('name').trim();
+      const role = id && S.emps.find((x) => x.id === id)?.role === 'admin' ? 'admin' : (g('role') || 'employee');
+      const perms = role === 'hr' ? Object.fromEntries(PERMS.map(([k]) => [k, f.getAll('perm').includes(k)])) : {};
+      const off = g('om_val') === 'cus' ? f.getAll('off').map(Number) : null;
+      const isSelf = g('self_val') === '1';
+      const dn = g('dept').trim();
+
+      if (S.isDemo) {
+        let deptId = null;
+        if (dn) {
+          const found = S.deps.find((d) => d.name === dn);
+          if (found) deptId = found.id;
+          else {
+            const nd = { id: 'dep-' + Date.now(), name: dn };
+            S.deps.push(nd);
+            deptId = nd.id;
+          }
+        }
+        if (id) {
+          S.emps = S.emps.map((x) => x.id === id ? { ...x, full_name: name, department_id: deptId, manager_id: g('mgr') || null, is_self_service: isSelf, role, permissions: perms, weekly_off_days: off } : x);
+          setModal('');
+          renderView();
+          return toast('تم حفظ التعديلات (وضع المعاينة)');
+        }
+        const code = g('code').trim();
+        const pw = g('pw');
+        S.emps.push({ id: 'emp-' + Date.now(), company_id: 'demo-co', department_id: deptId, code, full_name: name, role, manager_id: g('mgr') || null, is_self_service: isSelf, is_active: true, permissions: perms, weekly_off_days: off });
+        renderView();
+        return openCredModal('تم إنشاء الموظف', 'سلّم الموظف بيانات الدخول دي (هيغيّر كلمة السر في أول دخول):', [S.co.company_code || 'ATLR24', code, pw]);
+      }
+
+      let dept = null;
+      if (dn) {
+        const d = S.deps.find((x) => x.name === dn);
+        if (d) dept = d.id;
+        else {
+          const { data, error } = await sb.from('departments').insert({ company_id: S.me.company_id, name: dn }).select('id,name').single();
+          if (error) throw error;
+          S.deps.push(data);
+          dept = data.id;
+        }
+      }
+
+      if (id) {
+        const { error } = await sb.from('employees').update({ full_name: name, department_id: dept, manager_id: g('mgr') || null, is_self_service: isSelf, role, permissions: perms, weekly_off_days: off }).eq('id', id);
+        if (error) throw error;
+        setModal('');
+        toast('تم الحفظ');
+        await loadData();
+        return renderView();
+      }
+
+      const pw = g('pw');
+      const code = g('code').trim();
+      const r = await callFn('create-employee', { employee_code: code, full_name: name, password: pw, department_id: dept, manager_id: g('mgr') || null, is_self_service: isSelf, role, permissions: perms });
+      if (off) {
+        const { error } = await sb.from('employees').update({ weekly_off_days: off }).eq('id', r.employee_id);
+        if (error) throw error;
+      }
+      await loadData();
+      renderView();
+      openCredModal('تم إنشاء الموظف', 'سلّم الموظف بيانات الدخول دي (هيغيّر كلمة السر في أول دخول):', [S.co.company_code || '', code, pw]);
+    }
+
+    /* ==========================================================================
+       6. EXCEL IMPORT STUDIO
+       ========================================================================== */
+    function impHtml() {
+      return `
+        <div class="page-head">
+          <div>
+            <div class="page-title-row"><h1>استيراد الموظفين من Excel</h1></div>
+            <p class="page-sub">فحص كامل للأعمدة والبيانات قبل الإضافة مع توليد كلمات السر وربط المدراء</p>
+          </div>
+        </div>
+
+        <div class="steps-grid">
+          <div class="step-card">
+            <span class="step-num">1</span>
+            <h3>تنزيل القالب المعتمد</h3>
+            <p>املأ بيانات الموظفين طبقاً لشرح الأعمدة الموضح داخل القالب.</p>
+            <a href="employees_template.xlsx" download class="btn sec sm" style="margin-top:12px">${ICONS.dl}<span>تنزيل القالب (.xlsx)</span></a>
+          </div>
+          <div class="step-card">
+            <span class="step-num">2</span>
+            <h3>الفحص التلقائي</h3>
+            <p>ارفع الملف هنا لفحص جميع السطور والتأكد من خلوّها من الأخطاء قبل الإضافة.</p>
+          </div>
+          <div class="step-card">
+            <span class="step-num">3</span>
+            <h3>تصدير بيانات الدخول</h3>
+            <p>بعد اكتمال الإضافة، نزّل كشف بيانات الدخول لأن كلمات السر تظهر مرة واحدة فقط.</p>
+          </div>
+        </div>
+
+        <label class="dropzone" id="dz">
+          <input type="file" id="xf" accept=".xlsx">
+          <div class="drop-ico">${ICONS.upload}</div>
+          <div style="font-size:15px;font-weight:600">اسحب ملف Excel (.xlsx) هنا أو اضغط للاختيار</div>
+          <div style="font-size:12px;color:var(--mut);margin-top:4px">سيتم التحقق من جميع السطور قبل حفظ أي حساب</div>
+        </label>
+        <div id="out" style="margin-top:16px"></div>`;
+    }
+
+    const out = (html) => { const el = $('#out'); if (el) el.innerHTML = html; };
+
+    function bindDropzone() {
+      const dz = $('#dz');
+      if (!dz) return;
+      dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('drag'); });
+      dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+      dz.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dz.classList.remove('drag');
+        if (e.dataTransfer.files[0]) onFile(e.dataTransfer.files[0]);
+      });
+    }
+
+    async function onFile(file) {
+      try {
+        out('<div class="banner">جاري قراءة الملف والفحص...</div>');
+        const wb = XLSX.read(await file.arrayBuffer());
+        const ws = wb.Sheets['الموظفين'] || wb.Sheets[wb.SheetNames[0]];
+        const a = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' }).slice(1);
+        while (a.length && a[a.length - 1].every((c) => String(c).trim() === '')) a.pop();
+        const K = ['code', 'full_name', 'department', 'manager_code', 'self_service', 'role', 'password', 'email', 'annual_balance'];
+        S.rows = a.map((r) => Object.fromEntries(K.map((k, i) => [k, r[i] ?? ''])));
+
+        if (S.isDemo) {
+          if (!S.rows.length) return out('<div class="banner bad">الملف فارغ — أضف سطراً واحداً على الأقل.</div>');
+          return out(`<div class="banner ok"><span>الملف سليم: <b>${S.rows.length}</b> موظف جاهزين للإضافة.</span><button type="button" class="btn sm" data-act="run">ابدأ الاستيراد</button></div>`);
+        }
+
+        const v = await callFn('import-employees', { mode: 'validate', rows: S.rows });
+        if (!v.ok) {
+          return out(`<div class="banner bad">فيه ${v.errors.length} خطأ. صحّحهم في الملف وارفعه تاني:</div>
+            <div class="table-wrap" style="display:block"><div class="table-scroll"><table><thead><tr><th>السطر</th><th>العمود</th><th>المشكلة</th></tr></thead><tbody>${v.errors.map((x) => `<tr><td class="mono">${x.line}</td><td>${esc(x.field)}</td><td style="color:var(--crimson)">${esc(x.message)}</td></tr>`).join('')}</tbody></table></div></div>`);
+        }
+        out(`<div class="banner ok"><span>الملف سليم: <b>${v.count}</b> موظف جاهزين للإضافة.</span><button type="button" class="btn sm" data-act="run">ابدأ الاستيراد</button></div>`);
+      } catch (e) {
+        out(`<div class="banner bad">${esc(e.message)}</div>`);
+      }
+    }
+
+    async function runImport() {
+      try {
+        if (S.isDemo) {
+          S.cr = S.rows.map((r, i) => ({ code: r.code || `EMP${100 + i}`, name: r.full_name || 'موظف جديد', password: r.password || genPw() }));
+          toast(`تمت محاكاة استيراد ${S.cr.length} موظف`);
+          return out(`<div class="banner ok"><span>تمت إضافة <b>${S.cr.length}</b> موظف في وضع المعاينة.</span><button type="button" class="btn sm" data-act="dlcred">تنزيل كشف بيانات الدخول</button></div>`);
+        }
+
+        const R = S.rows, cr = [], fl = [];
+        for (let i = 0; i < R.length; i += 50) {
+          const done = Math.min(i + 50, R.length);
+          const pct = Math.round((done / Math.max(R.length, 1)) * 100);
+          out(`<div class="banner" style="display:block"><div>جاري الإضافة... <b>${done}</b> من <b>${R.length}</b></div><div style="height:6px;border-radius:99px;background:var(--surface-muted);margin-top:8px;overflow:hidden"><div style="height:100%;width:${pct}%;background:var(--accent)"></div></div></div>`);
+          const r = await callFn('import-employees', { mode: 'create', rows: R.slice(i, i + 50), start_line: i + 2 });
+          cr.push(...r.credentials);
+          fl.push(...r.failed);
+        }
+        const ok = new Set(cr.map((c) => c.code));
+        const links = R.filter((r) => r.manager_code && ok.has(L(r.code))).map((r) => ({ code: r.code, manager_code: r.manager_code }));
+        out('<div class="banner">جاري ربط المدراء...</div>');
+        const k = links.length ? await callFn('import-employees', { mode: 'link', links }) : { linked: 0, failed: [] };
+        S.cr = cr;
+        await loadData();
+        out(`
+          <div class="banner ok"><span>تمت إضافة <b>${cr.length}</b> موظف وربط <b>${k.linked}</b> مدير.</span>${cr.length ? '<button type="button" class="btn sm" data-act="dlcred">تنزيل كشف بيانات الدخول</button>' : ''}</div>
+          ${cr.length ? '<p style="font-size:12px;color:var(--mut)">احفظ الكشف الآن، كلمات السر المتولدة مش بتظهر تاني.</p>' : ''}
+          ${fl.length + k.failed.length ? `<div class="banner bad">فشل ${fl.length + k.failed.length}:<br>${[...fl, ...k.failed].map((x) => esc((x.line ? 'سطر ' + x.line + ' — ' : '') + (x.code || '') + ': ' + x.message)).join('<br>')}</div>` : ''}`);
+      } catch (e) {
+        out(`<div class="banner bad">${esc(e.message)}</div>`);
+      }
+    }
+
+    /* ==========================================================================
+       7. EVENTS, INTERACTIVE EFFECTS & WEBGL SILK SHADER
+       ========================================================================== */
+    document.addEventListener('click', async (ev) => {
+      const fBtn = ev.target.closest('[data-filter]');
+      if (fBtn) {
+        S.filter = fBtn.dataset.filter;
+        const seg = fBtn.closest('.seg');
+        seg.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === fBtn));
+        positionSeg(seg, false);
+        fillEmpLists();
+        return;
+      }
+
+      const omBtn = ev.target.closest('[data-om]');
+      if (omBtn) {
+        const mode = omBtn.dataset.om;
+        $('#om_val').value = mode;
+        document.querySelectorAll('[data-om]').forEach((b) => b.classList.toggle('dark-on', b === omBtn));
+        if (mode === 'def') {
+          document.querySelectorAll('[data-day-chip]').forEach((lbl) => lbl.classList.remove('on'));
+        } else {
+          document.querySelectorAll('[data-day-chip]').forEach((lbl) => {
+            lbl.classList.toggle('on', lbl.querySelector('input')?.checked);
+          });
+        }
+        return;
+      }
+
+      const b = ev.target.closest('[data-act],[data-nav],[data-tab]');
+      if (!b) return;
+      const d = b.dataset;
+
+      try {
+        if (d.nav) return nav(d.nav);
+        if (d.tab) {
+          const seg = b.closest('.seg');
+          seg.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+          positionSeg(seg, false);
+          $('#f-co').hidden = d.tab !== 'co';
+          $('#f-emp').hidden = d.tab !== 'emp';
+          return;
+        }
+
+        const a = d.act;
+        if (a === 'theme') return toggleTheme();
+        if (a === 'demo') return enterDemo();
+        if (a === 'eye') {
+          const inp = b.parentElement.querySelector('input');
+          if (inp) inp.type = inp.type === 'password' ? 'text' : 'password';
+          return;
+        }
+        if (a === 'copy-co') return copyText(S.co.company_code || '', $('#co-copy-lbl'));
+        if (a === 'copy-text') return copyText(d.copy || '', b);
+        if (a === 'out') {
+          setModal('');
+          if (S.isDemo) return authView();
+          await sb.auth.signOut();
+          return authView();
+        }
+        if (a === 'close') return setModal('');
+        if (a === 'add') return openEmployeeDrawer();
+        if (a === 'edit') return openEmployeeDrawer(d.id);
+        if (a === 'gen') { const pw = $('#pw'); if (pw) pw.value = genPw(); return; }
+        if (a === 'toggle-self') {
+          const on = b.classList.toggle('on');
+          $('#self_val').value = on ? '1' : '0';
+          return;
+        }
+        if (a === 'run') return runImport();
+        if (a === 'dlcred') {
+          return csv('بيانات-الدخول.csv', [
+            ['كود الشركة', 'الكود الوظيفي', 'الاسم', 'كلمة السر'],
+            ...S.cr.map((c) => [S.co.company_code || '', c.code, c.name, c.password])
+          ]);
+        }
+        if (a === 'pw') {
+          const e = S.emps.find((x) => x.id === d.id);
+          if (e) openPasswordModal(e);
+          return;
+        }
+        if (a === 'tog') {
+          const e = S.emps.find((x) => x.id === d.id);
+          if (e) openToggleModal(e);
+          return;
+        }
+        if (a === 'confirm-tog') {
+          const e = S.emps.find((x) => x.id === d.id);
+          if (!e) return;
+          if (S.isDemo) {
+            e.is_active = !e.is_active;
+            setModal('');
+            renderView();
+            return toast(e.is_active ? 'تم تفعيل الحساب' : 'تم إيقاف الحساب');
+          }
+          const { error } = await sb.from('employees').update({ is_active: !e.is_active }).eq('id', e.id);
+          if (error) throw error;
+          setModal('');
+          toast(e.is_active ? 'تم تفعيل الحساب' : 'تم إيقاف الحساب');
+          await loadData();
+          return renderView();
+        }
+
+        const f = new FormData($('#f-co'));
+        const em = f.get('email'), pw = f.get('password');
+        if (a === 'signup') {
+          if (!em || !pw || String(pw).length < 6) return toast('اكتب الإيميل وكلمة السر (6 على الأقل)', true);
+          const { error } = await sb.auth.signUp({ email: em, password: pw, options: { emailRedirectTo: location.origin + location.pathname } });
+          if (error) throw error;
+          return toast('اتبعتت رسالة تأكيد على إيميلك. أكّده وبعدها سجّل الدخول');
+        }
+        if (a === 'reset') {
+          if (!em) return toast('اكتب الإيميل الأول', true);
+          const { error } = await sb.auth.resetPasswordForEmail(em, { redirectTo: location.origin + location.pathname });
+          if (error) throw error;
+          return toast('اتبعت رابط تغيير كلمة السر على إيميلك');
+        }
+      } catch (e) {
+        toast(e.message, true);
+      }
+    });
+
+    document.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const f = new FormData(ev.target);
+      const id = ev.target.id;
+
+      try {
+        if (id === 'f-co') {
+          const { error } = await sb.auth.signInWithPassword({ email: f.get('email'), password: f.get('password') });
+          if (error) throw new Error('الإيميل أو كلمة السر غلط، أو الإيميل لسه ما اتأكدش');
+          return loadMe();
+        }
+        if (id === 'f-emp') {
+          const r = await callFn('employee-login', { company_code: f.get('cc'), employee_code: f.get('ec'), password: f.get('pw') });
+          await sb.auth.setSession({ access_token: r.session.access_token, refresh_token: r.session.refresh_token });
+          return loadMe();
+        }
+        if (id === 'f-reg') {
+          const { data, error } = await sb.rpc('register_company', { p_company: f.get('c'), p_owner_name: f.get('o') });
+          if (error) throw error;
+          $('#app').innerHTML = `
+            <div style="min-height:100vh;display:grid;place-items:center;padding:20px">
+              <div class="auth-card" style="max-width:440px;width:100%">
+                <h1 style="margin:0 0 6px;font-size:20px">تم إنشاء الشركة</h1>
+                <p style="margin:0;color:var(--mut);font-size:13px">كود الشركة (الموظفون هيدخلوا بيه في التطبيق):</p>
+                <div class="cred-box">${esc(data.company_code)}</div>
+                <button type="button" class="btn" style="width:100%" id="go">ادخل للوحة</button>
+              </div>
+            </div>`;
+          $('#go').onclick = loadMe;
+          return;
+        }
+        if (id === 'f-pw') {
+          if (S.pwMode === 'owner') {
+            const { error } = await sb.auth.updateUser({ password: f.get('p') });
+            if (error) throw error;
+          } else {
+            await callFn('change-password', { new_password: f.get('p') });
+          }
+          await sb.auth.signOut();
+          authView();
+          return toast('تم تغيير كلمة السر. سجّل الدخول بيها');
+        }
+        if (id === 'f-emp-save') return saveEmp(f);
+        if (id === 'f-reset-pw') {
+          const code = f.get('code'), name = f.get('name'), p = f.get('p');
+          if (!S.isDemo) {
+            await callFn('create-employee', { action: 'reset_password', employee_code: code, password: p });
+          }
+          toast('تم تحديث كلمة السر');
+          openCredModal('تم تحديث كلمة السر', `سلّم ${name} كلمة السر الجديدة:`, [p]);
+        }
+      } catch (e) {
+        toast(e.message, true);
+      }
+    });
+
+    document.addEventListener('input', (ev) => {
+      if (ev.target.id === 'q') { S.q = ev.target.value; fillEmpLists(); }
+      if (ev.target.id === 'role') { const p = $('#perms'); if (p) p.hidden = ev.target.value !== 'hr'; }
+    });
+
+    document.addEventListener('change', (ev) => {
+      if (ev.target.id === 'xf' && ev.target.files[0]) onFile(ev.target.files[0]);
+      const chip = ev.target.closest('[data-chip-toggle]');
+      if (chip) chip.classList.toggle('on', ev.target.checked);
+      const dayChip = ev.target.closest('[data-day-chip]');
+      if (dayChip) {
+        $('#om_val').value = 'cus';
+        document.querySelectorAll('[data-om]').forEach((b) => b.classList.toggle('dark-on', b.dataset.om === 'cus'));
+        document.querySelectorAll('[data-day-chip]').forEach((lbl) => lbl.classList.toggle('on', lbl.querySelector('input')?.checked));
+      }
+    });
+
+    document.addEventListener('mousedown', (ev) => {
+      if (ev.target.classList.contains('overlay')) setModal('');
+    });
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape' && $('#modal').innerHTML) return setModal('');
+      if (ev.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) {
+        const q = $('#q');
+        if (q) { ev.preventDefault(); q.focus(); }
+      }
+    });
+
+    window.addEventListener('resize', () => requestAnimationFrame(() => {
+      positionNav(true);
+      document.querySelectorAll('.seg').forEach((s) => positionSeg(s, true));
+    }));
+
+    /* Custom Cursor + Tilt + Magnetic Buttons */
+    (function initMotionEffects() {
+      const fine = window.matchMedia('(pointer: fine)').matches;
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!fine || reduced) return;
+
+      const cursor = $('#custom-cursor');
+      let cx = -100, cy = -100, tx = -100, ty = -100, visible = false;
+
+      document.addEventListener('pointermove', (e) => {
+        if (e.pointerType !== 'mouse') return;
+        tx = e.clientX;
+        ty = e.clientY;
+        if (!visible) {
+          visible = true;
+          cursor.classList.add('visible');
+        }
+        const target = e.target.closest('[data-cursor]');
+        const mode = target?.dataset.cursor;
+        cursor.classList.toggle('is-button', mode === 'button');
+        cursor.classList.toggle('is-card', mode === 'card');
+
+        const tilt = e.target.closest('[data-tilt]');
+        if (tilt) {
+          const r = tilt.getBoundingClientRect();
+          const px = (e.clientX - r.left) / r.width;
+          const py = (e.clientY - r.top) / r.height;
+          tilt.style.setProperty('--mx', (px * 100) + '%');
+          tilt.style.setProperty('--my', (py * 100) + '%');
+          tilt.style.transform = `perspective(900px) rotateX(${(0.5 - py) * 6}deg) rotateY(${(px - 0.5) * 6}deg)`;
+        }
+
+        const mag = e.target.closest('[data-magnetic]');
+        if (mag) {
+          const r = mag.getBoundingClientRect();
+          const dx = (e.clientX - (r.left + r.width / 2)) * 0.18;
+          const dy = (e.clientY - (r.top + r.height / 2)) * 0.18;
+          mag.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+        }
+      }, { passive: true });
+
+      document.addEventListener('pointerout', (e) => {
+        const tilt = e.target.closest('[data-tilt]');
+        if (tilt && !tilt.contains(e.relatedTarget)) tilt.style.transform = '';
+        const mag = e.target.closest('[data-magnetic]');
+        if (mag && !mag.contains(e.relatedTarget)) mag.style.transform = '';
+      });
+
+      document.addEventListener('mouseleave', () => {
+        visible = false;
+        cursor.classList.remove('visible');
+      });
+
+      (function loop() {
+        cx += (tx - cx) * 0.22;
+        cy += (ty - cy) * 0.22;
+        cursor.style.transform = `translate3d(${cx}px, ${cy}px, 0) translate(-50%, -50%)`;
+        requestAnimationFrame(loop);
+      })();
+    })();
+
+    /* WebGL Silk Shader (Pure WebGL, sRGB calibrated) */
+    (function initSilkShader() {
+      const canvas = $('#silk-canvas');
+      if (!canvas || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const gl = canvas.getContext('webgl', { alpha: false, antialias: false });
+      if (!gl) return;
+
+      const vs = `attribute vec2 p; varying vec2 vUv; void main(){ vUv = p * 0.5 + 0.5; gl_Position = vec4(p, 0.0, 1.0); }`;
+      const fs = `
+        precision highp float;
+        uniform float uTime;
+        uniform vec2 uRes;
+        uniform vec2 uMouse;
+        uniform float uDark;
+        varying vec2 vUv;
+        float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float noise(vec2 p){
+          vec2 i = floor(p), f = fract(p), u = f*f*(3.0-2.0*f);
+          return mix(mix(hash(i), hash(i+vec2(1,0)), u.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), u.x), u.y);
+        }
+        float fbm(vec2 p){
+          float v = 0.0, a = 0.5;
+          mat2 r = mat2(0.8, 0.6, -0.6, 0.8);
+          for(int i=0;i<4;i++){ v += a*noise(p); p = r*p*2.02; a *= 0.5; }
+          return v;
+        }
+        void main(){
+          float aspect = uRes.x / max(uRes.y, 1.0);
+          vec2 st = (vUv - 0.5) * vec2(aspect, 1.0);
+          vec2 m = (uMouse - 0.5) * vec2(aspect, 1.0);
+          float ripple = exp(-length(st - m) * 3.2) * 0.14;
+          float t = uTime * 0.14;
+          vec2 q = vec2(fbm(st*1.45 + vec2(t, t*0.6)), fbm(st*1.45 + vec2(-t*0.4, t*0.8)));
+          float f = fbm(st*1.65 + q*1.4 + ripple);
+          float f2 = fbm(st*1.65 + q*1.42 + vec2(0.015, -0.01) + ripple);
+          float crest = smoothstep(0.42, 0.86, f);
+          float spec = clamp((f - f2) * 4.5, -0.25, 0.35);
+          vec3 lCol = mix(vec3(0.953, 0.945, 0.925), vec3(0.902, 0.886, 0.855), crest);
+          lCol = mix(lCol, vec3(0.76, 0.43, 0.30), max(0.0, spec) * 0.20);
+          vec3 dCol = mix(vec3(0.043, 0.046, 0.056), vec3(0.082, 0.088, 0.108), crest);
+          dCol = mix(dCol, vec3(0.55, 0.25, 0.16), max(0.0, spec) * 0.22);
+          vec3 col = mix(lCol, dCol, uDark) * mix(0.95, 1.02, 1.0 - smoothstep(0.45, 1.35, length(st)));
+          gl_FragColor = vec4(col, 1.0);
+        }`;
+
+      const compile = (type, src) => {
+        const sh = gl.createShader(type);
+        gl.shaderSource(sh, src);
+        gl.compileShader(sh);
+        return sh;
+      };
+      const prog = gl.createProgram();
+      gl.attachShader(prog, compile(gl.VERTEX_SHADER, vs));
+      gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fs));
+      gl.linkProgram(prog);
+      gl.useProgram(prog);
+
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(prog, 'p');
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+      const uTime = gl.getUniformLocation(prog, 'uTime');
+      const uRes = gl.getUniformLocation(prog, 'uRes');
+      const uMouse = gl.getUniformLocation(prog, 'uMouse');
+      const uDark = gl.getUniformLocation(prog, 'uDark');
+
+      const mouse = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5 };
+      const resize = () => {
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+        canvas.width = window.innerWidth * dpr;
+        canvas.height = window.innerHeight * dpr;
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.uniform2f(uRes, window.innerWidth, window.innerHeight);
+      };
+      window.addEventListener('resize', resize);
+      window.addEventListener('pointermove', (e) => {
+        mouse.tx = e.clientX / Math.max(window.innerWidth, 1);
+        mouse.ty = 1 - e.clientY / Math.max(window.innerHeight, 1);
+      }, { passive: true });
+      resize();
+
+      let darkVal = getTheme() === 'dark' ? 1 : 0;
+      const t0 = performance.now();
+      (function frame(now) {
+        if (canvas.style.display !== 'none') {
+          mouse.x += (mouse.tx - mouse.x) * 0.05;
+          mouse.y += (mouse.ty - mouse.y) * 0.05;
+          darkVal += ((getTheme() === 'dark' ? 1 : 0) - darkVal) * 0.25;
+          gl.uniform1f(uTime, (now - t0) * 0.001);
+          gl.uniform2f(uMouse, mouse.x, mouse.y);
+          gl.uniform1f(uDark, darkVal);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        }
+        requestAnimationFrame(frame);
+      })(t0);
+    })();
+
+    /* Lenis Smooth Scroll */
+    if (typeof Lenis !== 'undefined' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const lenis = new Lenis({ duration: 1.0, smoothWheel: true });
+      (function raf(t) { lenis.raf(t); requestAnimationFrame(raf); })(performance.now());
+    }
+
+    sb.auth.onAuthStateChange((e) => { if (e === 'PASSWORD_RECOVERY') pwView('owner'); });
+
+    /* ==========================================================================
+       8. BOOTSTRAP
+       ========================================================================== */
+    (async () => {
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) return authView();
+      if (location.hash.includes('type=recovery')) return;
+      loadMe();
+    })();
+  </script>
+</body>
+</html>
