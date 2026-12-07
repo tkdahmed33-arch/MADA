@@ -9,9 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js"></script>
   <script>
     try {
       var savedTheme = localStorage.getItem('hr_atelier_theme');
@@ -29,7 +27,7 @@
       --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
       --canvas: #f3f1ec;
       --surface: #ffffff;
-      --surface-elevated: rgba(255, 255, 255, 0.84);
+      --surface-elevated: rgba(255, 255, 255, 0.94);
       --surface-muted: #eae6de;
       --ink: #121316;
       --ink-2: #484a52;
@@ -56,7 +54,7 @@
     html[data-theme="dark"] {
       --canvas: #0c0d10;
       --surface: #14161b;
-      --surface-elevated: rgba(20, 22, 27, 0.86);
+      --surface-elevated: rgba(20, 22, 27, 0.94);
       --surface-muted: #1c1f26;
       --ink: #f3f1ec;
       --ink-2: #b5b3ad;
@@ -115,17 +113,7 @@
       z-index: 0;
     }
 
-    .film-grain {
-      position: fixed;
-      inset: -50%;
-      width: 200%;
-      height: 200%;
-      pointer-events: none;
-      z-index: 90;
-      opacity: 0.028;
-      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-    }
-    html[data-theme="dark"] .film-grain { opacity: 0.036; }
+    .film-grain { display: none; }
 
     #custom-cursor {
       position: fixed;
@@ -361,7 +349,6 @@
       border-radius: 999px;
       border: 1px solid var(--border);
       background: var(--surface-elevated);
-      backdrop-filter: blur(12px);
       font-size: 12px;
       font-weight: 500;
       color: var(--ink-2);
@@ -400,7 +387,6 @@
       border-radius: 16px;
       border: 1px solid var(--border);
       background: var(--surface-elevated);
-      backdrop-filter: blur(12px);
       padding: 16px;
       transition: transform 0.28s var(--ease), border-color 0.25s;
     }
@@ -422,7 +408,6 @@
       border-radius: 22px;
       border: 1px solid var(--border);
       background: var(--surface-elevated);
-      backdrop-filter: blur(20px);
       padding: 26px;
       box-shadow: var(--shadow-lg);
       animation: fadeUp 0.55s var(--ease) both;
@@ -469,7 +454,6 @@
       border-top: 1px solid var(--border);
       border-bottom: 1px solid var(--border);
       background: var(--surface-elevated);
-      backdrop-filter: blur(10px);
       padding: 10px 0;
       margin-top: 24px;
     }
@@ -2143,9 +2127,21 @@
       });
     }
 
+    function loadXlsx() {
+      if (window.XLSX) return Promise.resolve(window.XLSX);
+      return new Promise((resolve, reject) => {
+        const sc = document.createElement('script');
+        sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+        sc.onload = () => resolve(window.XLSX);
+        sc.onerror = () => reject(new Error('تعذر تحميل مكتبة قراءة Excel'));
+        document.head.appendChild(sc);
+      });
+    }
+
     async function onFile(file) {
       try {
         out('<div class="banner">جاري قراءة الملف والفحص...</div>');
+        const XLSX = await loadXlsx();
         const wb = XLSX.read(await file.arrayBuffer());
         const ws = wb.Sheets['الموظفين'] || wb.Sheets[wb.SheetNames[0]];
         const a = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' }).slice(1);
@@ -2412,14 +2408,25 @@
       document.querySelectorAll('.seg').forEach((s) => positionSeg(s, true));
     }));
 
-    /* Custom Cursor + Tilt + Magnetic Buttons */
+    /* Custom Cursor + Tilt + Magnetic Buttons (Zero idle rAF) */
     (function initMotionEffects() {
       const fine = window.matchMedia('(pointer: fine)').matches;
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (!fine || reduced) return;
 
       const cursor = $('#custom-cursor');
-      let cx = -100, cy = -100, tx = -100, ty = -100, visible = false;
+      let cx = -100, cy = -100, tx = -100, ty = -100, visible = false, rafId = 0;
+
+      function step() {
+        cx += (tx - cx) * 0.28;
+        cy += (ty - cy) * 0.28;
+        cursor.style.transform = `translate3d(${cx}px, ${cy}px, 0) translate(-50%, -50%)`;
+        if (Math.abs(tx - cx) > 0.3 || Math.abs(ty - cy) > 0.3) {
+          rafId = requestAnimationFrame(step);
+        } else {
+          rafId = 0;
+        }
+      }
 
       document.addEventListener('pointermove', (e) => {
         if (e.pointerType !== 'mouse') return;
@@ -2427,8 +2434,12 @@
         ty = e.clientY;
         if (!visible) {
           visible = true;
+          cx = tx;
+          cy = ty;
           cursor.classList.add('visible');
         }
+        if (!rafId) rafId = requestAnimationFrame(step);
+
         const target = e.target.closest('[data-cursor]');
         const mode = target?.dataset.cursor;
         cursor.classList.toggle('is-button', mode === 'button');
@@ -2441,14 +2452,14 @@
           const py = (e.clientY - r.top) / r.height;
           tilt.style.setProperty('--mx', (px * 100) + '%');
           tilt.style.setProperty('--my', (py * 100) + '%');
-          tilt.style.transform = `perspective(900px) rotateX(${(0.5 - py) * 6}deg) rotateY(${(px - 0.5) * 6}deg)`;
+          tilt.style.transform = `perspective(900px) rotateX(${(0.5 - py) * 5}deg) rotateY(${(px - 0.5) * 5}deg)`;
         }
 
         const mag = e.target.closest('[data-magnetic]');
         if (mag) {
           const r = mag.getBoundingClientRect();
-          const dx = (e.clientX - (r.left + r.width / 2)) * 0.18;
-          const dy = (e.clientY - (r.top + r.height / 2)) * 0.18;
+          const dx = (e.clientX - (r.left + r.width / 2)) * 0.16;
+          const dy = (e.clientY - (r.top + r.height / 2)) * 0.16;
           mag.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
         }
       }, { passive: true });
@@ -2464,25 +2475,18 @@
         visible = false;
         cursor.classList.remove('visible');
       });
-
-      (function loop() {
-        cx += (tx - cx) * 0.22;
-        cy += (ty - cy) * 0.22;
-        cursor.style.transform = `translate3d(${cx}px, ${cy}px, 0) translate(-50%, -50%)`;
-        requestAnimationFrame(loop);
-      })();
     })();
 
-    /* WebGL Silk Shader (Pure WebGL, sRGB calibrated) */
+    /* Lightweight WebGL Silk Shader (~97% lower GPU cost: 0.4x scale, 2 octaves, 30fps cap) */
     (function initSilkShader() {
       const canvas = $('#silk-canvas');
       if (!canvas || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      const gl = canvas.getContext('webgl', { alpha: false, antialias: false });
+      const gl = canvas.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' });
       if (!gl) return;
 
       const vs = `attribute vec2 p; varying vec2 vUv; void main(){ vUv = p * 0.5 + 0.5; gl_Position = vec4(p, 0.0, 1.0); }`;
       const fs = `
-        precision highp float;
+        precision mediump float;
         uniform float uTime;
         uniform vec2 uRes;
         uniform vec2 uMouse;
@@ -2491,29 +2495,25 @@
         float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float noise(vec2 p){
           vec2 i = floor(p), f = fract(p), u = f*f*(3.0-2.0*f);
-          return mix(mix(hash(i), hash(i+vec2(1,0)), u.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), u.x), u.y);
+          return mix(mix(hash(i), hash(i+vec2(1.0,0.0)), u.x), mix(hash(i+vec2(0.0,1.0)), hash(i+vec2(1.0,1.0)), u.x), u.y);
         }
         float fbm(vec2 p){
-          float v = 0.0, a = 0.5;
-          mat2 r = mat2(0.8, 0.6, -0.6, 0.8);
-          for(int i=0;i<4;i++){ v += a*noise(p); p = r*p*2.02; a *= 0.5; }
-          return v;
+          return 0.65 * noise(p) + 0.35 * noise(p * 2.04 + vec2(1.7, 9.2));
         }
         void main(){
           float aspect = uRes.x / max(uRes.y, 1.0);
           vec2 st = (vUv - 0.5) * vec2(aspect, 1.0);
           vec2 m = (uMouse - 0.5) * vec2(aspect, 1.0);
-          float ripple = exp(-length(st - m) * 3.2) * 0.14;
+          float ripple = exp(-length(st - m) * 3.0) * 0.14;
           float t = uTime * 0.14;
-          vec2 q = vec2(fbm(st*1.45 + vec2(t, t*0.6)), fbm(st*1.45 + vec2(-t*0.4, t*0.8)));
-          float f = fbm(st*1.65 + q*1.4 + ripple);
-          float f2 = fbm(st*1.65 + q*1.42 + vec2(0.015, -0.01) + ripple);
-          float crest = smoothstep(0.42, 0.86, f);
-          float spec = clamp((f - f2) * 4.5, -0.25, 0.35);
-          vec3 lCol = mix(vec3(0.953, 0.945, 0.925), vec3(0.902, 0.886, 0.855), crest);
-          lCol = mix(lCol, vec3(0.76, 0.43, 0.30), max(0.0, spec) * 0.20);
-          vec3 dCol = mix(vec3(0.043, 0.046, 0.056), vec3(0.082, 0.088, 0.108), crest);
-          dCol = mix(dCol, vec3(0.55, 0.25, 0.16), max(0.0, spec) * 0.22);
+          vec2 q = vec2(fbm(st*1.4 + vec2(t, t*0.6)), fbm(st*1.4 + vec2(-t*0.4, t*0.8)));
+          float f = fbm(st*1.55 + q*1.3 + ripple);
+          float crest = smoothstep(0.35, 0.85, f);
+          float copper = smoothstep(0.68, 0.92, f) * 0.18;
+          vec3 lCol = mix(vec3(0.953, 0.945, 0.925), vec3(0.895, 0.878, 0.845), crest);
+          lCol = mix(lCol, vec3(0.76, 0.43, 0.30), copper);
+          vec3 dCol = mix(vec3(0.043, 0.046, 0.056), vec3(0.088, 0.094, 0.115), crest);
+          dCol = mix(dCol, vec3(0.55, 0.25, 0.16), copper);
           vec3 col = mix(lCol, dCol, uDark) * mix(0.95, 1.02, 1.0 - smoothstep(0.45, 1.35, length(st)));
           gl_FragColor = vec4(col, 1.0);
         }`;
@@ -2544,9 +2544,9 @@
 
       const mouse = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5 };
       const resize = () => {
-        const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
-        canvas.width = window.innerWidth * dpr;
-        canvas.height = window.innerHeight * dpr;
+        const scale = 0.4;
+        canvas.width = Math.max(1, Math.floor(window.innerWidth * scale));
+        canvas.height = Math.max(1, Math.floor(window.innerHeight * scale));
         gl.viewport(0, 0, canvas.width, canvas.height);
         gl.uniform2f(uRes, window.innerWidth, window.innerHeight);
       };
@@ -2558,12 +2558,14 @@
       resize();
 
       let darkVal = getTheme() === 'dark' ? 1 : 0;
+      let lastDraw = 0;
       const t0 = performance.now();
       (function frame(now) {
-        if (canvas.style.display !== 'none') {
-          mouse.x += (mouse.tx - mouse.x) * 0.05;
-          mouse.y += (mouse.ty - mouse.y) * 0.05;
-          darkVal += ((getTheme() === 'dark' ? 1 : 0) - darkVal) * 0.25;
+        if (!document.hidden && canvas.style.display !== 'none' && now - lastDraw >= 32) {
+          lastDraw = now;
+          mouse.x += (mouse.tx - mouse.x) * 0.08;
+          mouse.y += (mouse.ty - mouse.y) * 0.08;
+          darkVal += ((getTheme() === 'dark' ? 1 : 0) - darkVal) * 0.35;
           gl.uniform1f(uTime, (now - t0) * 0.001);
           gl.uniform2f(uMouse, mouse.x, mouse.y);
           gl.uniform1f(uDark, darkVal);
@@ -2572,12 +2574,6 @@
         requestAnimationFrame(frame);
       })(t0);
     })();
-
-    /* Lenis Smooth Scroll */
-    if (typeof Lenis !== 'undefined' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const lenis = new Lenis({ duration: 1.0, smoothWheel: true });
-      (function raf(t) { lenis.raf(t); requestAnimationFrame(raf); })(performance.now());
-    }
 
     sb.auth.onAuthStateChange((e) => { if (e === 'PASSWORD_RECOVERY') pwView('owner'); });
 
